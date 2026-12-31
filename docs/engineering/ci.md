@@ -106,5 +106,21 @@ The release checkout fetches full history and annotated tags so the updater's
 manifest reads the annotation rather than the merge commit message. The Release
 workflow builds signed/notarized artifacts and leaves a draft: verify the DMG,
 updater signature, manifest version/URL and release notes before publishing it.
+
+Once a release is public its files never change: a new build has a new
+signature, which installed copies refuse. The `desktop` job stops when the
+release is no longer a draft, so running it again does nothing. Cut a new
+version instead.
+
+Installed copies learn about a release from two files, written and checked by
+`scripts/update_manifests.py`:
+
+- `updates.json` is read by the versions after 0.24.0. It says which macOS the
+  release needs, taken from the `Info.plist` of the app. On an older macOS the
+  installed version stays, and Settings says why.
+- `latest.json` is read by 0.14.0 to 0.24.0. They replace the app without
+  looking at the macOS it needs, and macOS then refuses to open it. So the
+  release fails when `latest.json` names an app that needs more than macOS 13.
+
 Update version-specific documentation after the release is public, then verify
 the production site and its versioned download links.

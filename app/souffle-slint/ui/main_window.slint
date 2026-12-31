@@ -321,6 +321,7 @@ export component MainWindow inherits Window {
     in property <UpdateRowStatus> settings-update-row: UpdateRowStatus.unchecked;
     in property <string> settings-update-version;
     in property <string> settings-update-error;
+    in property <string> settings-update-minimum-macos;
     in property <bool> settings-update-has-progress;
     in property <int> settings-update-progress;
     in property <bool> settings-update-blocked;
@@ -1084,6 +1085,7 @@ export component MainWindow inherits Window {
                 update-row: root.settings-update-row;
                 update-version: root.settings-update-version;
                 update-error: root.settings-update-error;
+                update-minimum-macos: root.settings-update-minimum-macos;
                 update-has-progress: root.settings-update-has-progress;
                 update-progress: root.settings-update-progress;
                 update-blocked: root.current-update-install-blocked || root.settings-update-blocked;

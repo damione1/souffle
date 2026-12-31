@@ -70,6 +70,8 @@ jobs:
 
       - run: cargo fmt --manifest-path app/Cargo.toml --all -- --check
       - run: ./scripts/build-mcp-sidecar.test.sh
+      - run: ./scripts/update_manifests.test.sh
+      - run: ./scripts/ci/require-draft.test.sh
       # These crates exercise SQL contracts, paragraph grouping, MCP queries,
       # bundled fonts and UI typography without compiling Slint/Metal/audio.
       - name: Clippy (portable crates)

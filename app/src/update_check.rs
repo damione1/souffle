@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+use crate::native::updater::{self, Manifest};
+use crate::platform::MacosVersion;
+
 const GITHUB_REPO: &str = "damione1/souffle";
 const CHECK_TIMEOUT_SECS: u64 = 10;
 
@@ -7,10 +10,23 @@ const CHECK_TIMEOUT_SECS: u64 = 10;
 pub struct UpdateCheckResult {
     pub current_version: String,
     pub latest_version: Option<String>,
-    pub update_available: bool,
+    /// `None` when the check failed: `check_error` says why.
+    pub standing: Option<ReleaseStanding>,
     pub release_notes: Option<String>,
     pub release_url: Option<String>,
     pub check_error: Option<String>,
+}
+
+/// What a release means for the Soufflé installed on this Mac.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ReleaseStanding {
+    UpToDate,
+    Available,
+    /// It is newer, and this Mac cannot open it.
+    NeedsNewerMacos {
+        minimum: MacosVersion,
+    },
 }
 
 #[derive(Deserialize)]
@@ -47,28 +63,64 @@ pub(crate) fn version_label() -> &'static str {
 /// surfaced in `check_error` rather than failing the command.
 pub fn check_for_updates() -> UpdateCheckResult {
     let current = current_version();
-    match fetch_latest_release() {
-        Ok(release) => {
-            let latest = normalize_version_tag(&release.tag_name);
-            let update_available = should_offer_update(&latest, &current, is_local_build());
-            UpdateCheckResult {
-                current_version: current,
-                latest_version: Some(latest),
-                update_available,
-                release_notes: release.body.filter(|b| !b.trim().is_empty()),
-                release_url: Some(release.html_url),
-                check_error: None,
-            }
-        }
+    let checked = fetch_latest_release().and_then(|release| {
+        let (latest, standing) = newest(
+            &release.tag_name,
+            &current,
+            is_local_build(),
+            MacosVersion::running(),
+            fetch_update_manifest,
+        )?;
+        Ok((release, latest, standing))
+    });
+    match checked {
+        Ok((release, latest, standing)) => UpdateCheckResult {
+            current_version: current,
+            latest_version: Some(latest),
+            standing: Some(standing),
+            release_notes: release.body.filter(|b| !b.trim().is_empty()),
+            release_url: Some(release.html_url),
+            check_error: None,
+        },
         Err(e) => UpdateCheckResult {
             current_version: current,
             latest_version: None,
-            update_available: false,
+            standing: None,
             release_notes: None,
             release_url: None,
             check_error: Some(e),
         },
     }
+}
+
+/// The latest GitHub release says whether there is something new. The update
+/// manifest says what would be installed, and which macOS it needs.
+fn newest(
+    tag: &str,
+    current: &str,
+    local_build: bool,
+    system: MacosVersion,
+    manifest: impl FnOnce() -> Result<Manifest, String>,
+) -> Result<(String, ReleaseStanding), String> {
+    let latest = normalize_version_tag(tag);
+    if !should_offer_update(&latest, current, local_build) {
+        return Ok((latest, ReleaseStanding::UpToDate));
+    }
+    let manifest = manifest()?;
+    let standing = manifest.standing(current, system);
+    Ok((manifest.version, standing))
+}
+
+fn fetch_update_manifest() -> Result<Manifest, String> {
+    get(updater::MANIFEST_URL)
+        .and_then(|response| {
+            response
+                .text()
+                .map_err(|e| format!("GitHub request failed: {e}"))
+        })
+        .and_then(|text| updater::parse_manifest(&text))
+        .map(|(manifest, _)| manifest)
+        .map_err(|e| format!("The list of updates cannot be read. {e}"))
 }
 
 /// Release notes for the installed version tag (What's New). Network failures
@@ -87,8 +139,13 @@ fn fetch_latest_release() -> Result<GitHubRelease, String> {
 }
 
 fn fetch_release(url: &str) -> Result<GitHubRelease, String> {
-    let client = github_client()?;
-    let response = client
+    get(url)?
+        .json::<GitHubRelease>()
+        .map_err(|e| format!("Parse GitHub release: {e}"))
+}
+
+fn get(url: &str) -> Result<reqwest::blocking::Response, String> {
+    let response = github_client()?
         .get(url)
         .send()
         .map_err(|e| format!("GitHub request failed: {e}"))?;
@@ -96,10 +153,7 @@ fn fetch_release(url: &str) -> Result<GitHubRelease, String> {
     if !response.status().is_success() {
         return Err(format!("GitHub returned HTTP {}", response.status()));
     }
-
-    response
-        .json::<GitHubRelease>()
-        .map_err(|e| format!("Parse GitHub release: {e}"))
+    Ok(response)
 }
 
 fn github_client() -> Result<reqwest::blocking::Client, String> {
@@ -159,6 +213,60 @@ mod tests {
         assert!(!should_offer_update("0.10.0", "0.10.0", false));
     }
 
+    fn manifest(version: &str, minimum: &str) -> Result<Manifest, String> {
+        let text = format!(
+            r#"{{"version":"{version}","minimum_system_version":"{minimum}",
+                "platforms":{{"darwin-aarch64":{{"signature":"","url":""}}}}}}"#
+        );
+        updater::parse_manifest(&text).map(|(manifest, _)| manifest)
+    }
+
+    #[test]
+    fn a_check_says_whether_this_mac_can_open_the_new_version() {
+        let check = |system: &str| {
+            newest("v0.26.0", "0.25.0", false, system.parse().unwrap(), || {
+                manifest("0.26.0", "15.0")
+            })
+        };
+        let needs_newer = ReleaseStanding::NeedsNewerMacos {
+            minimum: "15.0".parse().unwrap(),
+        };
+        assert_eq!(check("13.7.8"), Ok(("0.26.0".into(), needs_newer)));
+        assert_eq!(check("14.8.3"), Ok(("0.26.0".into(), needs_newer)));
+        assert_eq!(
+            check("15.0"),
+            Ok(("0.26.0".into(), ReleaseStanding::Available))
+        );
+    }
+
+    #[test]
+    fn a_manifest_that_cannot_be_read_fails_the_check_and_only_when_it_matters() {
+        let system = "15.0".parse().unwrap();
+        assert_eq!(
+            newest("v0.26.0", "0.25.0", false, system, || Err("404".into())),
+            Err("404".into())
+        );
+        for (tag, current, local_build) in [
+            ("v0.25.0", "0.25.0", false),
+            ("v0.24.0", "0.25.0", false),
+            ("v0.26.0", LOCAL_BUILD, true),
+        ] {
+            let result = newest(tag, current, local_build, system, || {
+                panic!("nothing new: the manifest is not needed")
+            });
+            assert_eq!(result.unwrap().1, ReleaseStanding::UpToDate, "{tag}");
+        }
+    }
+
+    /// GitHub can serve a new release with the manifest of the one before.
+    #[test]
+    fn a_manifest_that_is_behind_the_release_is_not_an_update() {
+        let result = newest("v0.26.0", "0.25.0", false, "15.0".parse().unwrap(), || {
+            manifest("0.25.0", "13.0")
+        });
+        assert_eq!(result, Ok(("0.25.0".into(), ReleaseStanding::UpToDate)));
+    }
+
     #[test]
     fn version_gt_orders_semver_parts() {
         assert!(version_gt("0.2.0", "0.1.9"));
@@ -191,6 +299,7 @@ pub mod scheduler {
 
     use tracing::{info, warn};
 
+    use super::ReleaseStanding;
     use crate::native::bridge::{self, NativeAction};
     use crate::settings::{AppSettings, LAST_UPDATE_CHECK_AT_KEY};
     use crate::state::AppState;
@@ -273,7 +382,12 @@ pub mod scheduler {
             let Some(latest) = result.latest_version.clone() else {
                 continue;
             };
-            if !result.update_available || announced.as_deref() == Some(latest.as_str()) {
+            if let Some(ReleaseStanding::NeedsNewerMacos { minimum }) = result.standing {
+                info!(latest = %latest, %minimum, "Update check: this macOS is too old");
+            }
+            if result.standing != Some(ReleaseStanding::Available)
+                || announced.as_deref() == Some(latest.as_str())
+            {
                 continue;
             }
 

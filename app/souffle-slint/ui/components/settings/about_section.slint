@@ -16,6 +16,7 @@ export component AboutSection inherits KitFieldSet {
     in property <UpdateRowStatus> update-row: UpdateRowStatus.unchecked;
     in property <string> update-version;
     in property <string> update-error;
+    in property <string> update-minimum-macos;
     // `Option<u8>` percent, split: `update-progress` is meaningful only
     // while `update-has-progress` is true.
     in property <bool> update-has-progress;
@@ -32,6 +33,9 @@ export component AboutSection inherits KitFieldSet {
         if root.update-row == UpdateRowStatus.checking { return @tr("settings.about.checkingStatus"); }
         if root.update-row == UpdateRowStatus.up-to-date { return @tr("settings.about.upToDate"); }
         if root.update-row == UpdateRowStatus.check-failed { return @tr("settings.about.checkFailed", root.update-error); }
+        if root.update-row == UpdateRowStatus.needs-newer-macos {
+            return @tr("settings.about.needsNewerMacos", root.update-version, root.update-minimum-macos);
+        }
         if root.update-row == UpdateRowStatus.available { return @tr("settings.about.updateAvailable", root.update-version); }
         if root.update-row == UpdateRowStatus.downloading {
             return root.update-has-progress
@@ -53,6 +57,7 @@ export component AboutSection inherits KitFieldSet {
         if root.update-row == UpdateRowStatus.checking { return @tr("settings.about.checking"); }
         if root.update-row == UpdateRowStatus.up-to-date { return @tr("settings.about.checkUpdates"); }
         if root.update-row == UpdateRowStatus.check-failed { return @tr("settings.about.checkUpdates"); }
+        if root.update-row == UpdateRowStatus.needs-newer-macos { return @tr("settings.about.checkUpdates"); }
         if root.update-row == UpdateRowStatus.available { return @tr("update.dialog.download"); }
         if root.update-row == UpdateRowStatus.downloading {
             return root.update-has-progress ? @tr("settings.about.downloadPercent", root.update-progress) : @tr("settings.about.downloading");

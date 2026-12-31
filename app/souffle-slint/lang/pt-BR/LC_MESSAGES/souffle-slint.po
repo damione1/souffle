@@ -2989,6 +2989,10 @@ msgstr "O Soufflé está atualizado."
 msgid "settings.about.checkFailed"
 msgstr "Não foi possível buscar atualizações: {}"
 
+#: ui/components/settings/about_section.slint:37
+msgid "settings.about.needsNewerMacos"
+msgstr "A versão {} requer macOS {} ou posterior. A versão instalada continua funcionando."
+
 #: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "A versão {} está disponível."

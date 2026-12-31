@@ -125,6 +125,7 @@ use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
 use next_dictation_ui::PreviousEnding;
 use paste_line::PasteLine;
 use souffle_lib::transcript::{MeetingCalendarContext, MeetingTranscript};
+use souffle_lib::update_check::ReleaseStanding;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{
@@ -4891,7 +4892,7 @@ fn apply_startup_update_dialogs(
             let Some(window) = weak.upgrade() else {
                 return;
             };
-            if result.update_available && result.check_error.is_none() {
+            if result.standing == Some(ReleaseStanding::Available) {
                 let latest_version = result.latest_version.unwrap_or_default();
                 update_ui::announce_update(&window, latest_version.clone());
                 window.set_update_latest_version(latest_version.into());

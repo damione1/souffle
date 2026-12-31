@@ -102,6 +102,7 @@ export component SettingsView inherits KitAppShell {
     in property <UpdateRowStatus> update-row: UpdateRowStatus.unchecked;
     in property <string> update-version;
     in property <string> update-error;
+    in property <string> update-minimum-macos;
     in property <bool> update-has-progress;
     in property <int> update-progress;
     in property <bool> update-blocked;
@@ -690,6 +691,7 @@ export component SettingsView inherits KitAppShell {
                                     update-row: root.update-row;
                                     update-version: root.update-version;
                                     update-error: root.update-error;
+                                    update-minimum-macos: root.update-minimum-macos;
                                     update-has-progress: root.update-has-progress;
                                     update-progress: root.update-progress;
                                     update-blocked: root.update-blocked;
