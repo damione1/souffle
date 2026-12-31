@@ -89,6 +89,26 @@
       "Exporte uma reunião para obter uma única transcrição ou use a exportação completa para levar tudo. Conecte um cliente MCP só quando quiser dar a ele acesso às suas transcrições locais."
     ]
   },
+  "obsidian": {
+    "title": "Suas reuniões no Obsidian",
+    "description": "Guarde suas reuniões do Soufflé como notas do Obsidian: transcrição, resumo, decisões e tarefas. Importe de novo sem perder o que escreveu.",
+    "intro": "O plugin Souffle transforma cada reunião encerrada em uma nota no seu cofre. Repita a importação quando quiser: as notas são atualizadas sem duplicatas, e o que você escreveu fica.",
+    "steps": [
+      "No Obsidian, instale o plugin da comunidade chamado Souffle, sem acento, e ative-o.",
+      "Abra a paleta de comandos, execute “Souffle: Import meetings” e escolha uma pasta para as notas.",
+      "Execute o comando de novo quando quiser as novas reuniões e as mudanças."
+    ]
+  },
+  "herdr": {
+    "title": "Ditar para seus agentes no Herdr",
+    "description": "Fale com seus agentes de IA no Herdr usando o Soufflé. Escolha um agente, pressione uma tecla e fale: a transcrição acontece no seu Mac.",
+    "intro": "O Soufflé for Herdr adiciona uma barra de ditado ao Herdr. Clique em um agente, pressione uma tecla e fale. O texto vai para esse agente, mesmo que você mude de aba enquanto fala.",
+    "steps": [
+      "No Soufflé, ative “Permitir que outros programas iniciem um ditado” em Ajustes → Sistema → Linha de comando. A opção vem desativada por padrão.",
+      "Peça a um agente no Herdr para instalar o mod de github.com/damione1/herdr-souffle e escolha seus atalhos.",
+      "Clique em um agente, pressione seu atalho, espere o ponto vermelho e fale. Pressione de novo para enviar."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Servidor MCP local e linha de comando",
     "description": "Deixe o Claude Desktop, o Claude Code ou outro cliente MCP buscar nas suas reuniões e ditados do Soufflé. Servidor local, somente leitura e grátis.",

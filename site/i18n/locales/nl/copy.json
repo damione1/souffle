@@ -150,7 +150,9 @@
     "sub": "Soufflé stelt een model voor jouw taal voor, en je kunt altijd een ander kiezen. Ze draaien allemaal op je Mac.",
     "choose": "Dicteertaal",
     "other": "Andere taal",
-    "brief": { "pt-BR": "Portugees" },
+    "brief": {
+      "pt-BR": "Portugees"
+    },
     "advice": "Ons advies",
     "others": "Andere keuzes",
     "size": "Grootte",
@@ -221,6 +223,23 @@
     ],
     "more": "Export en de gegevensmap worden uitgelegd in de documentatie.",
     "moreTools": "Verbind je assistent of gebruik de opdrachtregel"
+  },
+  "integrations": {
+    "title": "Werkt met de apps die je al gebruikt.",
+    "items": {
+      "obsidian": {
+        "h": "Obsidian",
+        "d": "Je afgeronde vergaderingen worden notities in je vault."
+      },
+      "herdr": {
+        "h": "Herdr",
+        "d": "Dicteer met je stem aan je AI-agents."
+      },
+      "mcp-and-command-line": {
+        "h": "AI-assistenten, via MCP",
+        "d": "Claude en andere MCP-clients kunnen je vergaderingen en dictaten doorzoeken."
+      }
+    }
   },
   "questions": {
     "title": "Voordat je downloadt.",

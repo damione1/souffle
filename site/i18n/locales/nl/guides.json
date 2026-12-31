@@ -89,6 +89,26 @@
       "Exporteer één vergadering voor een los transcript, of het archief voor alles. Verbind een MCP-client alleen als je wilt dat die toegang krijgt tot je lokale transcripten."
     ]
   },
+  "obsidian": {
+    "title": "Je vergaderingen in Obsidian",
+    "description": "Bewaar je Soufflé-vergaderingen als Obsidian-notities: transcript, samenvatting, besluiten en actiepunten. Wat jij schrijft, blijft staan.",
+    "intro": "De plug-in Souffle maakt van elke afgeronde vergadering een notitie in je vault. Importeer opnieuw wanneer je wilt: notities worden bijgewerkt zonder dubbele, en wat je schreef blijft staan.",
+    "steps": [
+      "Installeer in Obsidian de communityplug-in met de naam Souffle, zonder accent, en schakel die in.",
+      "Open het opdrachtenpalet, voer “Souffle: Import meetings” uit en kies een map voor de notities.",
+      "Voer de opdracht opnieuw uit als je nieuwe vergaderingen en wijzigingen wilt."
+    ]
+  },
+  "herdr": {
+    "title": "Dicteren aan je agents in Herdr",
+    "description": "Praat in Herdr tegen je AI-agents met Soufflé. Kies een agent, druk op een toets en spreek: de transcriptie gebeurt op je Mac.",
+    "intro": "Soufflé for Herdr voegt een dicteerbalk toe aan Herdr. Klik op een agent, druk op een toets en spreek. De tekst gaat naar die agent, ook als je tijdens het praten van tabblad wisselt.",
+    "steps": [
+      "Zet in Soufflé “Andere programma’s een dictaat laten starten” aan in Instellingen → Systeem → Opdrachtregel. De optie staat standaard uit.",
+      "Vraag een agent in Herdr om de mod van github.com/damione1/herdr-souffle te installeren en kies je sneltoetsen.",
+      "Klik op een agent, druk op je sneltoets, wacht op de rode stip en spreek. Druk nogmaals om te versturen."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Lokale MCP-server en opdrachtregel",
     "description": "Laat Claude Desktop, Claude Code of een andere MCP-client je vergaderingen en dictaten in Soufflé doorzoeken. Lokale server, alleen-lezen en gratis.",

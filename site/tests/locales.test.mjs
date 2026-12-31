@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { leaves, loadLocales, requiredFiles } from '../i18n/load.js';
+import { leaves, loadLocales, readCatalogue, requiredFiles } from '../i18n/load.js';
 import registry from '../i18n/registry.js';
 import { build, fixtureLocales, site } from './fixtures.mjs';
 
 const added = registry.map(({ code }) => code).filter((code) => code !== 'en' && code !== 'fr');
 const landings = ['dictation', 'meetings'];
-const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/', 'docs/audio-files/', ...landings.map((page) => `${page}/`)];
+const integrations = readCatalogue().filter(({ group }) => group === 'integrations').map(({ slug }) => slug);
+const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/', 'docs/obsidian/', 'docs/herdr/', 'docs/audio-files/', ...landings.map((page) => `${page}/`)];
 
 test('every language goes live from its own directory alone', async (t) => {
   const fixture = await fixtureLocales(added);
@@ -44,6 +45,15 @@ test('every language goes live from its own directory alone', async (t) => {
     for (const id of ['mcp', 'cli']) assert.equal(privacy.split(`id="${id}"`).length, 2, `${language.code} old #${id} address`);
     assert.ok(privacy.includes(`href="/${language.dir}docs/mcp-and-command-line/">`), language.code);
     const home = await readFile(join(output, language.dir, 'index.html'), 'utf8');
+    const hub = await readFile(join(output, language.dir, 'docs/index.html'), 'utf8');
+    for (const slug of integrations) {
+      const link = `href="/${language.dir}docs/${slug}/"`;
+      for (const html of [home, hub]) {
+        const start = html.indexOf('id="integrations"');
+        assert.ok(start > 0 && html.slice(start).includes(link), `${language.code} integration ${slug}`);
+        assert.ok(!html.slice(0, start).includes(`class="guide-link" ${link}`), `${language.code} ${slug} is listed once`);
+      }
+    }
     for (const page of landings) {
       const where = `${language.code} /${page}/`;
       const html = await readFile(join(output, language.dir, page, 'index.html'), 'utf8');

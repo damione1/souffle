@@ -1395,6 +1395,94 @@
           "p": "Die Suche findet ihn über den Dateinamen und den Inhalt, und der Filter <em>Dateien</em> zeigt nur Dateien. Er gehört zum Archiv, das du unter Einstellungen → System → Daten exportierst. Der MCP-Server liest ihn nicht."
         }
       ]
+    },
+    {
+      "id": "obsidian-needs",
+      "h": "Was du brauchst",
+      "blocks": [
+        {
+          "p": "Obsidian 1.13 oder neuer auf einem Mac und Soufflé 0.24.0 oder neuer im Ordner „Programme“. <a href=\"https://community.obsidian.md/plugins/souffle\">Die Plugin-Seite</a> im Obsidian-Verzeichnis hat eine Schaltfläche zum Installieren."
+        },
+        {
+          "p": "Ein Import startet nur, wenn du den Befehl ausführst."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-notes",
+      "h": "Was in einer Notiz steht",
+      "blocks": [
+        {
+          "p": "Jedes beendete Meeting hat eine Notiz, benannt nach Datum und Titel. Sie enthält deine Meeting-Notizen, die Zusammenfassung, Entscheidungen, Aufgaben und das Transkript. Die Namen stehen in der Eigenschaft <code>participants</code>, damit du danach filtern kannst."
+        },
+        {
+          "p": "Schreibe außerhalb der Abschnitte, wo du willst, und hake Aufgaben ab: Ein Import behält beides. Wenn du einen Abschnitt bearbeitest, lässt das Plugin ihn unverändert und aktualisiert weiterhin die anderen."
+        },
+        {
+          "p": "Wenn du denselben Vault auf zwei Macs nutzt, wähle auf jedem einen anderen Ordner. Diese Einstellung bleibt auf dem jeweiligen Mac."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-data",
+      "h": "Deine Daten",
+      "blocks": [
+        {
+          "p": "Das Plugin stellt keine Netzwerkanfragen. Es liest deine Meetings auf deinem Mac über <a href=\"/de/docs/mcp-and-command-line/\">den MCP-Server</a>, der in Soufflé enthalten ist, und fragt nie nach deinen Diktaten. Transkripte werden zu normalen Notizen: Wird dein Vault synchronisiert oder geteilt, gehen sie mit."
+        },
+        {
+          "p": "Das Plugin ist Open Source. <a href=\"https://github.com/damione1/obsidian-souffle#readme\">Die README</a> (auf Englisch) erklärt, was bleibt, was aktualisiert wird und welche Grenzen bekannt sind."
+        }
+      ]
+    },
+    {
+      "id": "herdr-needs",
+      "h": "Was du brauchst",
+      "blocks": [
+        {
+          "p": "<a href=\"https://herdr.dev\">Herdr</a> für macOS auf Apple Silicon und Soufflé 0.24.0 oder neuer, geöffnet. Die Option aus dem ersten Schritt erlaubt auch anderen Programmen auf deinem Mac, nicht nur Herdr, ein Diktat zu starten. Siehe <a href=\"/de/docs/mcp-and-command-line/#cli\">die Anleitung zur Kommandozeile</a>."
+        },
+        {
+          "p": "Der Agent, der die Mod installiert, prüft zuerst Soufflé. Für die Installation von Hand folge <a href=\"https://github.com/damione1/herdr-souffle#readme\">der README</a> (auf Englisch)."
+        }
+      ]
+    },
+    {
+      "id": "herdr-shortcuts",
+      "h": "Vorgeschlagene Tastenkürzel",
+      "blocks": [
+        {
+          "table": [
+            [
+              "<kbd>Cmd+Alt+S</kbd>",
+              "Dem Agenten diktieren, bei dem du gerade bist. Erneut drücken, um zu stoppen und zu senden."
+            ],
+            [
+              "<kbd>Cmd+Alt+1</kbd> bis <kbd>4</kbd>",
+              "Der Unterhaltung mit dieser Nummer diktieren, von überall in Herdr."
+            ],
+            [
+              "<kbd>Cmd+Alt+Shift+S</kbd>",
+              "Abbrechen. Nichts wird gesendet."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herdr-limits",
+      "h": "Bevor du sprichst",
+      "blocks": [
+        {
+          "p": "Die Nachricht wird mit der Eingabetaste gesendet, sobald sie fertig ist: Du liest sie vorher nicht durch."
+        },
+        {
+          "p": "Wenn der Agent beendet wurde, gewechselt hat oder auf eine Antwort wartet, bleibt der Text in der Leiste und du entscheidest. Nach einem Abbruch bleiben die Wörter im Verlauf von Soufflé. Ein Diktat stoppt nach neun Minuten von selbst."
+        },
+        {
+          "p": "Die Transkription läuft auf deinem Mac. Danach erhält der Agent den Text und kann ihn an seinen eigenen KI-Anbieter senden."
+        }
+      ]
     }
   ],
   "startHere": "Neu bei Soufflé?",
@@ -1405,7 +1493,11 @@
   "quickStart": "Schnellstart",
   "nextSteps": "Nächste Schritte",
   "updated": "Aktualisiert am",
-  "updatedDate": "29. Dezember 2026",
+  "updatedDate": "31. Dezember 2026",
   "readGuide": "Anleitung:",
-  "experimental": "Experimentell"
+  "experimental": "Experimentell",
+  "integrations": {
+    "title": "Integrationen",
+    "intro": "Nutze Soufflé mit den Apps, die du schon hast."
+  }
 }

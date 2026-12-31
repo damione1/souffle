@@ -89,6 +89,26 @@
       "Exportiere ein Meeting, wenn du ein einzelnes Transkript brauchst, oder das ganze Archiv. Verbinde einen MCP-Client nur, wenn er auf deine lokalen Transkripte zugreifen soll."
     ]
   },
+  "obsidian": {
+    "title": "Meeting-Transkripte in Obsidian",
+    "description": "Lege deine Soufflé-Meetings als Obsidian-Notizen ab: Transkript, Zusammenfassung, Entscheidungen und Aufgaben. Was du schreibst, bleibt.",
+    "intro": "Das Plugin Souffle macht aus jedem beendeten Meeting eine Notiz in deinem Vault. Starte den Import jederzeit erneut: Notizen werden ohne Duplikate aktualisiert, und was du geschrieben hast, bleibt.",
+    "steps": [
+      "Installiere in Obsidian das Community-Plugin namens Souffle, ohne Akzent, und aktiviere es.",
+      "Öffne die Befehlspalette, starte „Souffle: Import meetings“ und wähle einen Ordner für die Notizen.",
+      "Starte den Befehl erneut, wenn du neue Meetings und Änderungen möchtest."
+    ]
+  },
+  "herdr": {
+    "title": "Deinen Agenten in Herdr diktieren",
+    "description": "Sprich in Herdr mit deinen KI-Agenten, mit Soufflé. Agent wählen, Taste drücken, sprechen: Die Transkription läuft auf deinem Mac.",
+    "intro": "Soufflé for Herdr fügt Herdr eine Diktatleiste hinzu. Klicke auf einen Agenten, drücke eine Taste und sprich. Der Text geht an diesen Agenten, auch wenn du beim Sprechen den Tab wechselst.",
+    "steps": [
+      "Aktiviere in Soufflé „Anderen Programmen erlauben, ein Diktat zu starten“ unter Einstellungen → System → Befehlszeile. Die Option ist standardmäßig aus.",
+      "Bitte einen Agenten in Herdr, die Mod von github.com/damione1/herdr-souffle zu installieren, und wähle deine Tastenkürzel.",
+      "Klicke auf einen Agenten, drücke dein Tastenkürzel, warte auf den roten Punkt und sprich. Drücke es erneut, um zu senden."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Lokaler MCP-Server und Kommandozeile",
     "description": "Lass Claude Desktop, Claude Code oder einen anderen MCP-Client deine Meetings und Diktate in Soufflé durchsuchen. Lokaler Server, nur Lesezugriff, kostenlos.",
