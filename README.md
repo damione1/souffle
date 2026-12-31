@@ -35,6 +35,9 @@ Soufflé also transcribes a recording you already have. [Open or drop a WAV, M4A
   <img src="docs/demo/file.gif" width="820" alt="An audio file dropped on Soufflé: the progress runs, then its text opens in the history">
 </p>
 
+## Soufflé in 42 seconds 
+https://github.com/user-attachments/assets/00b82316-f674-4690-b2ed-c6da005a84d8
+
 ## Install
 
 ```bash
