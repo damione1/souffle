@@ -3068,6 +3068,10 @@ msgstr "Soufflé має найновішу версію."
 msgid "settings.about.checkFailed"
 msgstr "Не вдалося перевірити оновлення: {}"
 
+#: ui/components/settings/about_section.slint:37
+msgid "settings.about.needsNewerMacos"
+msgstr "Для версії {} потрібна macOS {} або новіша. Встановлена версія й далі працює."
+
 #: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "Доступна версія {}."

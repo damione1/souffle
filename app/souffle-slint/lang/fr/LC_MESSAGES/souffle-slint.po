@@ -2578,6 +2578,10 @@ msgstr "Soufflé est à jour."
 msgid "settings.about.checkFailed"
 msgstr "Vérification impossible : {}"
 
+#: ui/components/settings/about_section.slint:37
+msgid "settings.about.needsNewerMacos"
+msgstr "La version {} nécessite macOS {} ou plus récent. La version installée continue de fonctionner."
+
 #: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "La version {} est disponible."

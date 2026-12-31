@@ -2,11 +2,14 @@
 //!
 //! Detection (`update_check::check_for_updates`) was already Tauri-free —
 //! plain `reqwest` against the GitHub releases API. This module replaces the
-//! other half: fetching the signed `latest.json` manifest tauri's release
-//! workflow publishes, downloading the `.app.tar.gz` it points at, verifying
+//! other half: fetching the `updates.json` manifest the release workflow
+//! publishes, downloading the `.app.tar.gz` it points at, verifying
 //! its minisign signature against the same public key `tauri.conf.json`
 //! already carries (`plugins.updater.pubkey`), and replacing the running app
 //! bundle.
+//!
+//! Versions 0.14.0 to 0.24.0 read `latest.json` instead, and install what it
+//! names without looking at the macOS it needs.
 //!
 //! The signature check is the one guard this module must never weaken: it
 //! runs before a single byte of the downloaded archive touches disk as
@@ -17,30 +20,32 @@ use std::path::{Path, PathBuf};
 use minisign_verify::{PublicKey, Signature};
 use serde::Deserialize;
 
-use crate::update_check::current_version;
+use crate::platform::MacosVersion;
+use crate::update_check::{ReleaseStanding, current_version, version_gt};
 
 /// Base64 of the minisign public key *file* (comment line + key line), same
 /// value as `tauri.conf.json`'s `plugins.updater.pubkey` — this is not the
 /// bare key bytes, decoding it yields the two-line minisign key file text.
 const PUBKEY_B64: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRCNEIzOEFGNTQwMUM1RkIKUldUN3hRRlVyemhMUzBqLzZuSWpCY2RtYnM0djNQUHZvdkFGNWxNVFA1d1hUZllDUjFJK3NPZzMK";
 
-const MANIFEST_URL: &str =
-    "https://github.com/damione1/souffle/releases/latest/download/latest.json";
+pub(crate) const MANIFEST_URL: &str =
+    "https://github.com/damione1/souffle/releases/latest/download/updates.json";
 
 /// Only Apple Silicon macOS ships; this is the one platform
 /// key the manifest needs to carry.
 const PLATFORM: &str = "darwin-aarch64";
 
 #[derive(Debug, Deserialize)]
-struct Manifest {
-    version: String,
+pub(crate) struct Manifest {
+    pub(crate) version: String,
     #[serde(default)]
     notes: Option<String>,
+    minimum_system_version: MacosVersion,
     platforms: std::collections::HashMap<String, PlatformEntry>,
 }
 
 #[derive(Debug, Deserialize)]
-struct PlatformEntry {
+pub(crate) struct PlatformEntry {
     signature: String,
     url: String,
 }
@@ -64,12 +69,57 @@ fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| format!("Base64 decode failed: {e}"))
 }
 
-/// Fetch and parse `latest.json`. Does not download or verify the artifact
+impl Manifest {
+    pub(crate) fn standing(&self, installed: &str, system: MacosVersion) -> ReleaseStanding {
+        standing(
+            &self.version,
+            self.minimum_system_version,
+            installed,
+            system,
+        )
+    }
+}
+
+/// What a version means for this Mac. The one rule for the manifest, before
+/// anything is downloaded, and for the signed app, before it replaces the
+/// installed one: a Mac refuses to open an app that needs a newer macOS, and
+/// the installed one would be gone by then.
+fn standing(
+    version: &str,
+    minimum: MacosVersion,
+    installed: &str,
+    system: MacosVersion,
+) -> ReleaseStanding {
+    if !version_gt(version, installed) {
+        ReleaseStanding::UpToDate
+    } else if system < minimum {
+        ReleaseStanding::NeedsNewerMacos { minimum }
+    } else {
+        ReleaseStanding::Available
+    }
+}
+
+fn require_available(version: &str, standing: ReleaseStanding) -> Result<(), String> {
+    match standing {
+        ReleaseStanding::Available => Ok(()),
+        ReleaseStanding::UpToDate => Err(format!(
+            "Soufflé {version} is not newer than the installed version"
+        )),
+        ReleaseStanding::NeedsNewerMacos { minimum } => Err(format!(
+            "Soufflé {version} needs macOS {minimum} or later. The installed version stays"
+        )),
+    }
+}
+
+/// Fetch and parse `updates.json`. Does not download or verify the artifact
 /// itself — that happens in [`download_and_verify`], kept separate so a
 /// manifest fetch failure and a signature failure are distinguishable.
-async fn fetch_manifest(client: &reqwest::Client) -> Result<(Manifest, PlatformEntry), String> {
+async fn fetch_manifest(
+    client: &reqwest::Client,
+    url: &str,
+) -> Result<(Manifest, PlatformEntry), String> {
     let response = client
-        .get(MANIFEST_URL)
+        .get(url)
         .send()
         .await
         .map_err(|e| format!("Fetch update manifest: {e}"))?;
@@ -86,9 +136,9 @@ async fn fetch_manifest(client: &reqwest::Client) -> Result<(Manifest, PlatformE
     parse_manifest(&text)
 }
 
-/// Parse `latest.json` and pick this platform's entry. Pure, so the exact
+/// Parse `updates.json` and pick this platform's entry. Pure, so the exact
 /// manifest a release publishes can be checked in a test.
-fn parse_manifest(text: &str) -> Result<(Manifest, PlatformEntry), String> {
+pub(crate) fn parse_manifest(text: &str) -> Result<(Manifest, PlatformEntry), String> {
     let manifest: Manifest =
         serde_json::from_str(text).map_err(|e| format!("Parse update manifest: {e}"))?;
     let entry = manifest
@@ -115,12 +165,28 @@ impl PlatformEntry {
 pub async fn download_and_verify(
     on_progress: impl Fn(u64, Option<u64>) + Send + 'static,
 ) -> Result<ReadyUpdate, String> {
+    download_from(
+        MANIFEST_URL,
+        &current_version(),
+        MacosVersion::running(),
+        on_progress,
+    )
+    .await
+}
+
+async fn download_from(
+    manifest_url: &str,
+    installed: &str,
+    system: MacosVersion,
+    on_progress: impl Fn(u64, Option<u64>) + Send + 'static,
+) -> Result<ReadyUpdate, String> {
     let client = reqwest::Client::builder()
         .user_agent(format!("souffle/{}", current_version()))
         .build()
         .map_err(|e| format!("HTTP client: {e}"))?;
 
-    let (manifest, entry) = fetch_manifest(&client).await?;
+    let (manifest, entry) = fetch_manifest(&client, manifest_url).await?;
+    require_available(&manifest.version, manifest.standing(installed, system))?;
 
     let sig_text_bytes = base64_decode(&entry.signature)?;
     let sig_text = String::from_utf8(sig_text_bytes)
@@ -179,12 +245,24 @@ pub(crate) fn running_bundle_path() -> Result<PathBuf, String> {
 pub fn install_bundle(bytes: &[u8]) -> Result<(), String> {
     let bundle_path = running_bundle_path()?;
     let tmp_dir = std::env::temp_dir().join(format!("souffle-update-{}", std::process::id()));
-    let result = extract_and_swap(bytes, &bundle_path, &tmp_dir);
+    let result = extract_and_swap(
+        bytes,
+        &bundle_path,
+        &tmp_dir,
+        &current_version(),
+        MacosVersion::running(),
+    );
     let _ = std::fs::remove_dir_all(&tmp_dir);
     result
 }
 
-fn extract_and_swap(bytes: &[u8], bundle_path: &Path, tmp_dir: &Path) -> Result<(), String> {
+fn extract_and_swap(
+    bytes: &[u8],
+    bundle_path: &Path,
+    tmp_dir: &Path,
+    installed: &str,
+    system: MacosVersion,
+) -> Result<(), String> {
     std::fs::create_dir_all(tmp_dir).map_err(|e| format!("Create temp extract dir: {e}"))?;
     let archive_path = tmp_dir.join("update.tar.gz");
     std::fs::write(&archive_path, bytes).map_err(|e| format!("Write downloaded archive: {e}"))?;
@@ -206,6 +284,8 @@ fn extract_and_swap(bytes: &[u8], bundle_path: &Path, tmp_dir: &Path) -> Result<
         .map(|entry| entry.path())
         .find(|p| p.extension().is_some_and(|ext| ext == "app"))
         .ok_or_else(|| "Downloaded archive contained no .app bundle".to_string())?;
+    let (version, minimum) = version_and_minimum(&extracted_app)?;
+    require_available(&version, standing(&version, minimum, installed, system))?;
 
     let backup_path = bundle_path.with_extension("app.update-backup");
     let _ = std::fs::remove_dir_all(&backup_path);
@@ -219,6 +299,24 @@ fn extract_and_swap(bytes: &[u8], bundle_path: &Path, tmp_dir: &Path) -> Result<
     }
     let _ = std::fs::remove_dir_all(&backup_path);
     Ok(())
+}
+
+/// What the `Info.plist` of an app says: its version, and the macOS it needs.
+fn version_and_minimum(app: &Path) -> Result<(String, MacosVersion), String> {
+    use objc2_foundation::{NSBundle, NSString};
+    let bundle = NSBundle::bundleWithPath(&NSString::from_str(&app.to_string_lossy()))
+        .ok_or_else(|| "The downloaded app cannot be read".to_string())?;
+    let read = |key: &str| {
+        bundle
+            .objectForInfoDictionaryKey(&NSString::from_str(key))
+            .and_then(|value| value.downcast::<NSString>().ok())
+            .map(|value| value.to_string())
+            .ok_or_else(|| format!("The downloaded app has no {key}"))
+    };
+    Ok((
+        read("CFBundleShortVersionString")?,
+        read("LSMinimumSystemVersion")?.parse()?,
+    ))
 }
 
 /// Reopen the (already replaced) bundle once this process is gone, then
@@ -250,35 +348,177 @@ fn verify_for_test(bytes: &[u8], sig_file_text: &str, pubkey_file_text: &str) ->
 
 #[cfg(test)]
 mod tests {
+    use std::sync::mpsc;
+
     use super::*;
 
-    /// The manifest v0.16.2 actually published (signature shortened), with
+    /// What `scripts/update_manifests.py` writes (signature shortened), with
     /// its extra `pub_date` field and multi-line notes.
     const PUBLISHED_MANIFEST: &str = r#"{
-      "version": "0.16.2",
-      "notes": "Merge pull request #366 from damione1/develop\n\nRelease v0.16.2",
+      "version": "0.25.0",
+      "notes": "Soufflé 0.25.0\n\nWhat changes",
       "pub_date": "2026-10-01T17:36:10Z",
       "platforms": {
         "darwin-aarch64": {
           "signature": "dW50cnVzdGVkIGNvbW1lbnQ6",
-          "url": "https://github.com/damione1/souffle/releases/download/v0.16.2/Souffle.app.tar.gz"
+          "url": "https://github.com/damione1/souffle/releases/download/v0.25.0/Souffle.app.tar.gz"
         }
-      }
+      },
+      "minimum_system_version": "13.0"
     }"#;
+
+    /// The version that still opens on macOS 13, and the next one, which
+    /// needs macOS 15.
+    const BEFORE: &str = "0.25.0";
+    const AFTER: &str = "0.26.0";
+
+    fn macos(version: &str) -> MacosVersion {
+        version.parse().unwrap()
+    }
+
+    fn manifest_for(version: &str, minimum: &str, url: &str) -> String {
+        serde_json::json!({
+            "version": version,
+            "platforms": { PLATFORM: { "signature": "", "url": url } },
+            "minimum_system_version": minimum,
+        })
+        .to_string()
+    }
 
     #[test]
     fn the_published_manifest_shape_parses() {
         let (manifest, entry) = parse_manifest(PUBLISHED_MANIFEST).unwrap();
-        assert_eq!(manifest.version, "0.16.2");
-        assert!(manifest.notes.unwrap().contains("Release v0.16.2"));
+        assert_eq!(manifest.version, "0.25.0");
+        assert!(manifest.notes.unwrap().contains("What changes"));
+        assert_eq!(manifest.minimum_system_version, macos("13.0"));
         assert_eq!(entry.signature, "dW50cnVzdGVkIGNvbW1lbnQ6");
-        assert!(entry.url.ends_with("/v0.16.2/Souffle.app.tar.gz"));
+        assert!(entry.url.ends_with("/v0.25.0/Souffle.app.tar.gz"));
+    }
+
+    #[test]
+    fn a_manifest_that_does_not_say_which_macos_it_needs_is_an_error() {
+        let missing = PUBLISHED_MANIFEST.replace("minimum_system_version", "minimum");
+        let err = parse_manifest(&missing).unwrap_err();
+        assert!(err.contains("minimum_system_version"), "{err}");
+        let unreadable = PUBLISHED_MANIFEST.replace("13.0", "Sequoia");
+        let err = parse_manifest(&unreadable).unwrap_err();
+        assert!(err.contains("Sequoia"), "{err}");
+    }
+
+    #[test]
+    fn only_a_mac_that_can_open_the_new_version_is_offered_it() {
+        let (manifest, _) = parse_manifest(&manifest_for(AFTER, "15.0", "")).unwrap();
+        for system in ["13.0", "13.7.8", "14.8.3"] {
+            assert_eq!(
+                manifest.standing(BEFORE, macos(system)),
+                ReleaseStanding::NeedsNewerMacos {
+                    minimum: macos("15.0")
+                },
+                "{system}"
+            );
+        }
+        for system in ["15.0", "15.8.3", "26.2", "27.0"] {
+            assert_eq!(
+                manifest.standing(BEFORE, macos(system)),
+                ReleaseStanding::Available,
+                "{system}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_older_or_equal_version_is_never_an_update() {
+        let (manifest, _) = parse_manifest(&manifest_for(BEFORE, "13.0", "")).unwrap();
+        for installed in [BEFORE, AFTER, "1.0.0"] {
+            assert_eq!(
+                manifest.standing(installed, macos("15.0")),
+                ReleaseStanding::UpToDate,
+                "{installed}"
+            );
+        }
+    }
+
+    /// Answers `/updates.json` with `manifest` and `/app` with bytes that no
+    /// key signed, and tells which paths were asked.
+    fn serve(status: &str, manifest: impl Fn(&str) -> String) -> (String, mpsc::Receiver<String>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let manifest = manifest(&format!("{base}/app"));
+        let status = status.to_string();
+        let (asked, paths) = mpsc::channel();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let request: Vec<String> = BufReader::new(&stream)
+                    .lines()
+                    .map(Result::unwrap)
+                    .take_while(|line| !line.is_empty())
+                    .collect();
+                let path = request[0].split(' ').nth(1).unwrap().to_string();
+                let (status, body) = match path.as_str() {
+                    "/updates.json" => (status.as_str(), manifest.as_str()),
+                    _ => ("200 OK", "unsigned"),
+                };
+                write!(
+                    stream,
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .unwrap();
+                let _ = asked.send(path);
+            }
+        });
+        (format!("{base}/updates.json"), paths)
+    }
+
+    async fn download_error(
+        status: &str,
+        system: &str,
+        manifest: impl Fn(&str) -> String,
+    ) -> (String, Vec<String>) {
+        let (url, paths) = serve(status, manifest);
+        let error = download_from(&url, BEFORE, macos(system), |_, _| {})
+            .await
+            .err()
+            .expect("nothing here is signed");
+        (error, paths.try_iter().collect())
+    }
+
+    #[tokio::test]
+    async fn nothing_is_downloaded_for_a_mac_that_could_not_open_it() {
+        for system in ["13.7.8", "14.8.3"] {
+            let (error, asked) =
+                download_error("200 OK", system, |url| manifest_for(AFTER, "15.0", url)).await;
+            assert!(error.contains("needs macOS 15 or later"), "{error}");
+            assert_eq!(asked, ["/updates.json"]);
+        }
+        let (error, asked) =
+            download_error("200 OK", "15.0", |url| manifest_for(AFTER, "15.0", url)).await;
+        assert!(error.contains("signature"), "{error}");
+        assert_eq!(asked, ["/updates.json"], "the signature is read first");
+    }
+
+    #[tokio::test]
+    async fn nothing_is_downloaded_without_a_newer_version_in_a_readable_manifest() {
+        let (error, asked) =
+            download_error("200 OK", "15.0", |url| manifest_for(BEFORE, "13.0", url)).await;
+        assert!(error.contains("not newer"), "{error}");
+        assert_eq!(asked, ["/updates.json"]);
+        let (error, asked) =
+            download_error("404 Not Found", "15.0", |_| "Not Found".to_string()).await;
+        assert!(error.contains("404"), "{error}");
+        assert_eq!(asked, ["/updates.json"]);
+        for malformed in ["", "<html>", "{}", r#"{"version":"0.26.0"}"#] {
+            let (error, asked) = download_error("200 OK", "15.0", |_| malformed.to_string()).await;
+            assert!(error.contains("Parse update manifest"), "{error}");
+            assert_eq!(asked, ["/updates.json"]);
+        }
     }
 
     #[test]
     fn a_manifest_without_this_platform_is_an_error() {
-        let text =
-            r#"{"version":"1.0.0","platforms":{"linux-x86_64":{"signature":"x","url":"y"}}}"#;
+        let text = r#"{"version":"1.0.0","minimum_system_version":"13.0","platforms":{"linux-x86_64":{"signature":"x","url":"y"}}}"#;
         let err = parse_manifest(text).unwrap_err();
         assert!(err.contains(PLATFORM), "{err}");
     }
@@ -288,6 +528,18 @@ mod tests {
         std::fs::create_dir_all(app.join("Contents")).unwrap();
         std::fs::write(app.join("Contents/marker"), marker).unwrap();
         app
+    }
+
+    fn write_info_plist(app: &Path, keys: &[(&str, &str)]) {
+        let keys: String = keys
+            .iter()
+            .map(|(key, value)| format!("<key>{key}</key><string>{value}</string>"))
+            .collect();
+        std::fs::write(
+            app.join("Contents/Info.plist"),
+            format!(r#"<plist version="1.0"><dict>{keys}</dict></plist>"#),
+        )
+        .unwrap();
     }
 
     fn tar_gz_of(dir: &Path, entry: &str) -> Vec<u8> {
@@ -307,14 +559,21 @@ mod tests {
     #[test]
     fn extract_and_swap_replaces_the_bundle_with_the_archived_app() {
         let src = tempfile::tempdir().unwrap();
-        write_fake_app(src.path(), "Soufflé.app", "new");
+        let new = write_fake_app(src.path(), "Soufflé.app", "new");
+        write_info_plist(
+            &new,
+            &[
+                ("CFBundleShortVersionString", AFTER),
+                ("LSMinimumSystemVersion", "15.0"),
+            ],
+        );
         let bytes = tar_gz_of(src.path(), "Soufflé.app");
 
         let install = tempfile::tempdir().unwrap();
         let bundle = write_fake_app(install.path(), "Soufflé.app", "old");
         let staging = install.path().join("staging");
 
-        extract_and_swap(&bytes, &bundle, &staging).unwrap();
+        extract_and_swap(&bytes, &bundle, &staging, BEFORE, macos("15.0")).unwrap();
 
         let marker = std::fs::read_to_string(bundle.join("Contents/marker")).unwrap();
         assert_eq!(marker, "new");
@@ -331,10 +590,42 @@ mod tests {
         let bundle = write_fake_app(install.path(), "Soufflé.app", "old");
         let staging = install.path().join("staging");
 
-        let err = extract_and_swap(&bytes, &bundle, &staging).unwrap_err();
+        let err = extract_and_swap(&bytes, &bundle, &staging, BEFORE, macos("15.0")).unwrap_err();
         assert!(err.contains("no .app bundle"), "{err}");
         let marker = std::fs::read_to_string(bundle.join("Contents/marker")).unwrap();
         assert_eq!(marker, "old");
+    }
+
+    /// The manifest is not signed, the app is: what it says about itself wins.
+    #[test]
+    fn extract_and_swap_keeps_the_installed_app_when_the_new_one_could_not_open() {
+        let version = |version| ("CFBundleShortVersionString", version);
+        let minimum = |minimum| ("LSMinimumSystemVersion", minimum);
+        for (info, system, refusal) in [
+            (vec![version(AFTER), minimum("15.0")], "13.7.8", "macOS 15"),
+            (vec![version(AFTER), minimum("15.0")], "14.8.3", "macOS 15"),
+            (
+                vec![version("0.24.0"), minimum("13.0")],
+                "15.0",
+                "not newer",
+            ),
+            (vec![version(AFTER)], "15.0", "LSMinimumSystemVersion"),
+        ] {
+            let src = tempfile::tempdir().unwrap();
+            write_info_plist(&write_fake_app(src.path(), "Soufflé.app", "new"), &info);
+            let bytes = tar_gz_of(src.path(), "Soufflé.app");
+
+            let install = tempfile::tempdir().unwrap();
+            let bundle = write_fake_app(install.path(), "Soufflé.app", "old");
+            let staging = install.path().join("staging");
+
+            let err =
+                extract_and_swap(&bytes, &bundle, &staging, BEFORE, macos(system)).unwrap_err();
+            assert!(err.contains(refusal), "{err}");
+            let marker = std::fs::read_to_string(bundle.join("Contents/marker")).unwrap();
+            assert_eq!(marker, "old");
+            assert!(!bundle.with_extension("app.update-backup").exists());
+        }
     }
 
     #[test]
