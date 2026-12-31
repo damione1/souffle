@@ -1,6 +1,9 @@
 //! Every interface language reaches its bundled catalogue. The expected texts
 //! are read from the catalogues, so a translation needs no change here.
-use crate::{AppLocale, MainWindow, PickerLabels, SettingsOptions, SizeLabels, settings_ui};
+use crate::{
+    AccessibilityText, AppLocale, MainWindow, PickerLabels, SettingsOptions, SizeLabels,
+    settings_ui,
+};
 use slint::ComponentHandle;
 use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
 use souffle_lib::i18n::{Counted, UiLocale};
@@ -123,6 +126,49 @@ fn every_locale_shows_its_bundled_translation_and_plural_forms() {
         let name = options.invoke_locale_label(locale.into());
         assert!(!name.is_empty(), "{locale:?} has no name in the picker");
         assert!(names.insert(name), "{locale:?} shares its name");
+    }
+}
+
+// SOU-447 AC1, AC2
+#[test]
+fn the_accessibility_permission_has_its_new_name_from_macos_27_3_only() {
+    let _ = slint::platform::set_platform(Box::new(TestPlatform));
+    let window = MainWindow::new().unwrap();
+    let texts = window.global::<AccessibilityText>();
+    for locale in UiLocale::ALL {
+        slint::select_bundled_translation(locale.code()).unwrap();
+        let catalogue = catalogue(locale);
+        let name = |key| translations(&catalogue, key).remove(0);
+        let (before, after) = (
+            name("permissions.accessibility"),
+            name("permissions.override"),
+        );
+        let notifications = &locale.strings().notifications;
+        assert!(
+            notifications.paste_unconfirmed.body.contains(&after),
+            "{locale:?}: the notification uses another name"
+        );
+        for (protection_override, shown, absent) in
+            [(false, &before, &after), (true, &after, &before)]
+        {
+            texts.set_protection_override(protection_override);
+            for text in [
+                texts.invoke_name(),
+                texts.invoke_denied(),
+                texts.invoke_enable_in_settings(),
+                texts.invoke_not_registered(),
+                texts.invoke_repair_hint(),
+                texts.invoke_repair_unneeded(),
+                texts.invoke_duplicate_install("/Applications/Other.app".into()),
+                texts.invoke_permissions_check(),
+                texts.invoke_shortcut_waits(),
+                texts.invoke_paste_waits(),
+                texts.invoke_paste_denied(),
+            ] {
+                assert!(text.contains(shown.as_str()), "{locale:?}: {text}");
+                assert!(!text.contains(absent.as_str()), "{locale:?}: {text}");
+            }
+        }
     }
 }
 

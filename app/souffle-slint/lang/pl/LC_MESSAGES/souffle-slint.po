@@ -532,9 +532,13 @@ msgstr "Ten model nie rozumie języka polskiego."
 msgid "onboarding.shortcut.instructions"
 msgstr "Kliknij skrót, a potem naciśnij wybrane klawisze. Esc anuluje."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr "Automatyczne wklejanie wymaga uprawnienia Dostępność, którego jeszcze nie nadano. Tekst trafi na razie do historii."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Nie udało się wkleić: Soufflé nie ma uprawnienia „Obejście ochrony systemowej i aplikacji”. Tekst skopiowano do schowka."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -655,7 +659,11 @@ msgstr "Zapisz alias"
 msgid "dictionary.alias.save"
 msgstr "Zapisz"
 
-#: ui/components/error_labels.slint:5
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "macOS mógł zablokować wklejanie. Tekst skopiowano do schowka: jeśli nie dotarł, naciśnij ⌘V. Potem sprawdź Soufflé w panelu Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji."
+
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Nie udało się wkleić: Soufflé nie ma uprawnienia Dostępność. Tekst skopiowano do schowka."
 
@@ -1951,6 +1959,10 @@ msgstr "Poczekaj na zakończenie ładowania modelu."
 msgid "update.blocked.unloading"
 msgstr "Poczekaj na zakończenie zwalniania modelu."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "Obejście ochrony systemowej i aplikacji"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "DŹWIĘK"
@@ -2120,9 +2132,13 @@ msgstr "Dodaj"
 msgid "settings.permissionsDialog.title"
 msgstr "Uprawnienia macOS"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr "Sprawdź każde uprawnienie. Naprawa resetuje tylko wpis Dostępność, a potem ponownie prosi o dostęp."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "Skrót z jednym klawiszem nie zadziała, dopóki nie nadasz uprawnienia „Obejście ochrony systemowej i aplikacji”."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2214,9 +2230,13 @@ msgstr "Przytrzymaj, aby nagrywać, puść, aby zatrzymać."
 msgid "settings.interface.shortcutRecording"
 msgstr "Zakończ nagrywanie, zanim zmienisz skróty."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr "Skrót z jednym klawiszem nie zadziała, dopóki nie nadasz uprawnienia Dostępność."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Bez uprawnienia „Obejście ochrony systemowej i aplikacji” tekst trafi do historii, zamiast zostać wklejony."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3528,9 +3548,13 @@ msgstr "Mikrofon"
 msgid "permissions.systemAudio"
 msgstr "Dźwięk systemowy"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Dostępność"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Odmówiono dostępu? Otwórz panel Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3561,9 +3585,13 @@ msgstr "Otwórz Ustawienia"
 msgid "permissions.allow"
 msgstr "Zezwól"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr "Odmówiono dostępu? Otwórz Ustawienia systemowe > Prywatność i ochrona > Dostępność."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Zezwól aplikacji Soufflé na dostęp w panelu Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3573,25 +3601,41 @@ msgstr "Odmówiono dostępu. Zezwól na niego w Ustawieniach systemowych, a pote
 msgid "permissions.noMicrophone"
 msgstr "Nie wykryto mikrofonu."
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "Dostępność działa, nie trzeba nic naprawiać."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "Zainstalowana jest inna kopia Soufflé ({}). macOS może przypisać uprawnienie „Obejście ochrony systemowej i aplikacji” właśnie jej: usuń ją, jeśli jej nie używasz."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Włącz Soufflé w panelu Ustawienia systemowe > Prywatność i ochrona > Dostępność."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "macOS nie dodał ponownie Soufflé do listy. Dodaj aplikację w panelu Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS nie dodał ponownie Soufflé do listy. Dodaj aplikację w panelu Ustawienia systemowe > Prywatność i ochrona > Dostępność."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Problem nie ustępuje? Napraw wpis „Obejście ochrony systemowej i aplikacji”."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
 msgstr "Nadano uprawnienie. Uruchom ponownie Soufflé."
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Problem nie ustępuje? Napraw wpis Dostępność."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "Soufflé ma uprawnienie „Obejście ochrony systemowej i aplikacji”, nie trzeba nic naprawiać."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3618,9 +3662,13 @@ msgstr "Uruchom ponownie"
 msgid "permissions.repair"
 msgstr "Napraw"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "Zainstalowana jest inna kopia Soufflé ({}). macOS może przypisać uprawnienie Dostępność właśnie jej: usuń ją, jeśli jej nie używasz."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Sprawdź każde uprawnienie. Naprawa resetuje tylko wpis „Obejście ochrony systemowej i aplikacji”, a potem ponownie prosi o dostęp."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

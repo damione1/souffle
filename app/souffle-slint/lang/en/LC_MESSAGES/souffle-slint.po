@@ -551,11 +551,15 @@ msgstr "This model does not understand English."
 msgid "onboarding.shortcut.instructions"
 msgstr "Click the shortcut, then press the keys you want. Escape cancels."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr ""
 "Automatic paste needs Accessibility, which isn't granted yet. Your dictation "
 "will go to your history instead."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Paste failed: Soufflé is not allowed in System & App Protection Override. The text was copied to the clipboard."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -680,6 +684,10 @@ msgstr "Save alias"
 #: ui/components/transcript_words.slint:415
 msgid "dictionary.alias.save"
 msgstr "Save"
+
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "macOS may have blocked the paste. The text was copied to the clipboard: press ⌘V if it did not arrive. Then check Soufflé in System Settings > Privacy & Security > System & App Protection Override."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -1648,6 +1656,10 @@ msgstr "Wait for the model to finish loading."
 msgid "update.blocked.unloading"
 msgstr "Wait for the model to finish unloading."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "System & App Protection Override"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
@@ -1815,11 +1827,15 @@ msgstr "Add"
 msgid "settings.permissionsDialog.title"
 msgstr "macOS permissions"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr ""
 "Check each authorization. Repair only resets the Accessibility entry before "
 "requesting access again."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "Your single-key shortcut won't work until Soufflé is allowed in System & App Protection Override."
 
 #: ui/components/onboarding/update_available_dialog.slint:37
 #: ui/components/onboarding/whats_new_dialog.slint:22
@@ -1956,9 +1972,13 @@ msgstr "Hold to record, release to stop."
 msgid "settings.interface.shortcutRecording"
 msgstr "Finish the recording before changing shortcuts."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr "Your single-key shortcut won't work until Accessibility is granted."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Without the System & App Protection Override permission, your dictation goes to your history instead of being pasted."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3125,9 +3145,13 @@ msgstr "Microphone"
 msgid "permissions.systemAudio"
 msgstr "System audio"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Accessibility"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Access denied? Open System Settings > Privacy & Security > System & App Protection Override."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3158,11 +3182,15 @@ msgstr "Open Settings"
 msgid "permissions.allow"
 msgstr "Allow"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr ""
 "Accessibility denied? Open System Settings > Privacy & Security > "
 "Accessibility."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Allow Soufflé in System Settings > Privacy & Security > System & App Protection Override."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3189,9 +3217,13 @@ msgstr "Unsupported"
 msgid "permissions.checking"
 msgstr "Checking..."
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Issue persisting? Repair Accessibility entry."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "Soufflé is allowed in System & App Protection Override, nothing to repair."
 
 #: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.repair"
@@ -3296,7 +3328,7 @@ msgstr "Wait for the model operation to finish before deleting it."
 msgid "onboarding.model.error"
 msgstr "Model error."
 
-#: ui/components/error_labels.slint:5
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Paste failed: Soufflé does not have the Accessibility permission. The text was copied to the clipboard."
 
@@ -3314,17 +3346,29 @@ msgid_plural "home.pagination.page.plural"
 msgstr[0] "Page {} of {} · {n} item"
 msgstr[1] "Page {} of {} · {n} items"
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "Accessibility works, nothing to repair."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "Another copy of Soufflé is installed ({}). macOS may give it the System & App Protection Override permission: delete it if you do not use it."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Turn on Soufflé in System Settings > Privacy > Accessibility."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "macOS did not list Soufflé again. Add it in System Settings > Privacy & Security > System & App Protection Override."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS did not list Soufflé again. Add it in System Settings > Privacy > Accessibility."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Issue persisting? Repair the System & App Protection Override entry."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
@@ -3334,9 +3378,13 @@ msgstr "Permission granted, relaunch Soufflé."
 msgid "permissions.relaunch"
 msgstr "Relaunch Soufflé"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "Another copy of Soufflé is installed ({}). macOS may give it the Accessibility permission: delete it if you do not use it."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Check each authorization. Repair only resets the System & App Protection Override entry before requesting access again."
 
 #: ui/components/settings/app_branches_section.slint:119
 msgid "settings.appRules.polishFor"

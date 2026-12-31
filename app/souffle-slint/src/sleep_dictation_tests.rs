@@ -2,8 +2,9 @@
 //! handler's call, and the microphone is the test's own channel.
 use crate::dictation_output::Recipient;
 use crate::dictation_output::fake::{FakeOutput, Sent};
-use crate::ui_feedback_tests::{alone, main_window, settle_until};
+use crate::ui_feedback_tests::{alone, labelled, main_window, settle, settle_until};
 use crate::{AppHandle, DictationDelivery, MainWindow, RecordingMode};
+use i_slint_backend_testing::AccessibleRole;
 use slint::ComponentHandle;
 use souffle_lib::audio::{AudioChunk, AudioMessage};
 use souffle_lib::engine::mock::MockEngine;
@@ -303,6 +304,52 @@ impl Dictation {
         assert_eq!(self.history(), [text]);
         assert_eq!(self.output.sent(), []);
     }
+}
+
+/// SOU-447: a text that may be in place already must not hold up what comes next.
+#[test]
+fn a_paste_macos_may_have_blocked_leaves_home_free() {
+    use souffle_lib::clipboard::{ACCESSIBILITY_STALE_ERROR, PASTE_UNCONFIRMED_ERROR};
+    alone(|| {
+        for (error, status, offered) in [
+            (PASTE_UNCONFIRMED_ERROR, "PASTE_UNCONFIRMED", ""),
+            (
+                ACCESSIBILITY_STALE_ERROR,
+                "PASTE_ACCESSIBILITY_MISSING",
+                ALL_WORDS,
+            ),
+        ] {
+            let dictation = Dictation::speaking();
+            dictation.output.fail_pastes(error);
+            let window = &dictation.window;
+            window.set_model_runtime_phase(crate::TranscriptionPhase::Ready);
+            let session = dictation.session();
+            window.invoke_stop_requested();
+            dictation.wait_for_the_drain();
+            dictation.finish_the_drain(session);
+            settle_until("Home says it", || {
+                window.get_transcription_status_message() == status
+            });
+            assert_eq!(
+                dictation.output.sent(),
+                [
+                    Sent::Pasted(ALL_WORDS.into()),
+                    Sent::PasteFailureNotified(error.into())
+                ]
+            );
+            assert_eq!(dictation.history(), [ALL_WORDS]);
+            assert_eq!(window.get_dictation_recovery_text(), offered);
+            slint::select_bundled_translation("en").expect("bundled translation");
+            settle();
+            for action in ["Start dictation", "Transcribe a file", "Start meeting"] {
+                assert_eq!(
+                    labelled(window, AccessibleRole::Button, &[action]).accessible_enabled(),
+                    Some(offered.is_empty()),
+                    "{status}: {action}"
+                );
+            }
+        }
+    });
 }
 
 /// AC1, AC2: nobody touches anything.

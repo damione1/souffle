@@ -40,9 +40,47 @@ pub fn system_audio_capture_supported() -> bool {
     false
 }
 
+/// Whether macOS grants the Accessibility rights of this app under the name
+/// "System & App Protection Override". macOS 27.3 does so for every app
+/// without the entitlement reserved for assistive technologies.
+#[cfg(target_os = "macos")]
+pub fn has_protection_override() -> bool {
+    let version = objc2_foundation::NSProcessInfo::processInfo().operatingSystemVersion();
+    is_protection_override_version(version.majorVersion, version.minorVersion)
+}
+
+#[cfg(target_os = "macos")]
+fn is_protection_override_version(major: isize, minor: isize) -> bool {
+    (major, minor) >= (27, 3)
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn has_protection_override() -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::with_autorelease_pool;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_protection_override_starts_with_macos_27_3() {
+        for (major, minor, expected) in [
+            (13, 0, false),
+            (26, 9, false),
+            (27, 0, false),
+            (27, 2, false),
+            (27, 3, true),
+            (28, 0, true),
+        ] {
+            assert_eq!(
+                super::is_protection_override_version(major, minor),
+                expected,
+                "{major}.{minor}"
+            );
+        }
+    }
 
     #[test]
     fn autorelease_pool_passes_the_closure_result_through() {

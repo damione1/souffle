@@ -528,9 +528,13 @@ msgstr "Questo modello non capisce l'italiano."
 msgid "onboarding.shortcut.instructions"
 msgstr "Fai clic sulla scorciatoia, poi premi i tasti che vuoi usare. Esc annulla."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr "Per incollare automaticamente serve il permesso Accessibilità, non ancora concesso. Nel frattempo il testo andrà nella cronologia."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Impossibile incollare: Soufflé non ha il permesso “Ignora protezioni di sistema e app”. Il testo è stato copiato negli appunti."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -650,7 +654,11 @@ msgstr "Salva alias"
 msgid "dictionary.alias.save"
 msgstr "Salva"
 
-#: ui/components/error_labels.slint:5
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "macOS potrebbe aver impedito di incollare il testo, che è stato copiato negli appunti: premi ⌘V se non è arrivato. Poi controlla Soufflé in Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app."
+
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Impossibile incollare: Soufflé non ha il permesso Accessibilità. Il testo è stato copiato negli appunti."
 
@@ -1937,6 +1945,10 @@ msgstr "Attendi la fine del caricamento del modello."
 msgid "update.blocked.unloading"
 msgstr "Attendi la fine della rimozione del modello dalla memoria."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "Ignora protezioni di sistema e app"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
@@ -2106,9 +2118,13 @@ msgstr "Aggiungi"
 msgid "settings.permissionsDialog.title"
 msgstr "Permessi di macOS"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr "Controlla ogni permesso. La riparazione reimposta solo la voce Accessibilità prima di richiedere di nuovo l'accesso."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "La scorciatoia a tasto singolo non funzionerà finché non concedi il permesso “Ignora protezioni di sistema e app”."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2200,9 +2216,13 @@ msgstr "Tieni premuto per registrare, rilascia per interrompere."
 msgid "settings.interface.shortcutRecording"
 msgstr "Termina la registrazione prima di modificare le scorciatoie."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr "La scorciatoia a tasto singolo non funzionerà finché non concedi il permesso Accessibilità."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Senza il permesso “Ignora protezioni di sistema e app”, il testo andrà nella cronologia invece di essere incollato."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3506,9 +3526,13 @@ msgstr "Microfono"
 msgid "permissions.systemAudio"
 msgstr "Audio di sistema"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Accessibilità"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Accesso negato? Apri Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3539,9 +3563,13 @@ msgstr "Apri Impostazioni"
 msgid "permissions.allow"
 msgstr "Consenti"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr "Accessibilità negata? Apri Impostazioni di Sistema > Privacy e Sicurezza > Accessibilità."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Consenti Soufflé in Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3551,25 +3579,41 @@ msgstr "Negato. Consentilo in Impostazioni di Sistema, poi riavvia Soufflé."
 msgid "permissions.noMicrophone"
 msgstr "Nessun microfono rilevato."
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "Il permesso Accessibilità funziona: non c'è nulla da riparare."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "È installata un'altra copia di Soufflé ({}). macOS può assegnarle il permesso “Ignora protezioni di sistema e app”: eliminala se non la usi."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Attiva Soufflé in Impostazioni di Sistema > Privacy e Sicurezza > Accessibilità."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "macOS non ha reinserito Soufflé nell'elenco. Aggiungilo in Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS non ha reinserito Soufflé nell'elenco. Aggiungilo in Impostazioni di Sistema > Privacy e Sicurezza > Accessibilità."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Il problema persiste? Ripara la voce “Ignora protezioni di sistema e app”."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
 msgstr "Permesso concesso, riavvia Soufflé."
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Il problema persiste? Ripara la voce Accessibilità."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "Soufflé ha il permesso “Ignora protezioni di sistema e app”: non c'è nulla da riparare."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3596,9 +3640,13 @@ msgstr "Riavvia Soufflé"
 msgid "permissions.repair"
 msgstr "Ripara"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "È installata un'altra copia di Soufflé ({}). macOS può assegnarle il permesso Accessibilità: eliminala se non la usi."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Controlla ogni permesso. La riparazione reimposta solo la voce “Ignora protezioni di sistema e app” prima di richiedere di nuovo l'accesso."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

@@ -693,6 +693,32 @@ fn ax_trusted_now() -> bool {
     accessibility_granted()
 }
 
+/// Whether macOS says that the keys this app sends are blocked, although
+/// Accessibility is granted. From macOS 27.3 a person can allow some apps only.
+/// Reading it shows no prompt.
+pub(crate) fn sent_keys_blocked() -> bool {
+    sent_keys_blocked_with(crate::platform::has_protection_override(), can_post_events)
+}
+
+/// Earlier versions have no partial access, so they are not asked.
+fn sent_keys_blocked_with(partial_access: bool, can_post: impl FnOnce() -> bool) -> bool {
+    partial_access && !can_post()
+}
+
+#[cfg(target_os = "macos")]
+fn can_post_events() -> bool {
+    #[link(name = "ApplicationServices", kind = "framework")]
+    unsafe extern "C" {
+        fn CGPreflightPostEventAccess() -> bool;
+    }
+    unsafe { CGPreflightPostEventAccess() }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn can_post_events() -> bool {
+    true
+}
+
 fn accessibility_preflight() -> Option<PermState> {
     tcc_preflight(TCC_SERVICE_ACCESSIBILITY)
 }
@@ -1307,6 +1333,14 @@ mod tests {
             "Privacy_Accessibility"
         );
         assert_eq!(settings_pane(PermissionKind::Calendar), "Privacy_Calendars");
+    }
+
+    // SOU-447
+    #[test]
+    fn only_a_macos_with_partial_access_is_asked_about_sent_keys() {
+        assert!(!sent_keys_blocked_with(false, || panic!("asked")));
+        assert!(!sent_keys_blocked_with(true, || true));
+        assert!(sent_keys_blocked_with(true, || false));
     }
 
     #[test]
