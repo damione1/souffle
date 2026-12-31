@@ -1398,6 +1398,94 @@
           "p": "La recherche le trouve par nom de fichier et par contenu, et le filtre <em>Fichiers</em> ne montre que les fichiers. Il fait partie de l'archive exportée depuis Paramètres → Système → Données. Le serveur MCP ne le lit pas."
         }
       ]
+    },
+    {
+      "id": "obsidian-needs",
+      "h": "Ce qu'il vous faut",
+      "blocks": [
+        {
+          "p": "Obsidian 1.13 ou plus récent sur un Mac, et Soufflé 0.24.0 ou plus récent dans le dossier Applications. <a href=\"https://community.obsidian.md/plugins/souffle\">La page du plugin</a> dans le catalogue d'Obsidian a un bouton pour l'installer."
+        },
+        {
+          "p": "Un import ne démarre que lorsque vous lancez la commande."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-notes",
+      "h": "Ce que contient une note",
+      "blocks": [
+        {
+          "p": "Chaque réunion terminée a une note, nommée avec sa date et son titre. Elle contient vos notes de réunion, le résumé, les décisions, les actions et la transcription. Les noms sont dans la propriété <code>participants</code>, pour pouvoir filtrer."
+        },
+        {
+          "p": "Écrivez où vous voulez hors des sections et cochez les actions : un import garde les deux. Si vous modifiez une section, le plugin la laisse telle quelle et continue de mettre à jour les autres."
+        },
+        {
+          "p": "Si vous utilisez le même coffre sur deux Mac, choisissez un dossier différent sur chacun. Ce réglage reste sur chaque Mac."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-data",
+      "h": "Vos données",
+      "blocks": [
+        {
+          "p": "Le plugin ne fait aucune requête réseau. Il lit vos réunions sur votre Mac, par <a href=\"/fr/docs/mcp-and-command-line/\">le serveur MCP</a> inclus dans Soufflé, et ne demande jamais vos dictées. Les transcriptions deviennent des notes ordinaires : si votre coffre est synchronisé ou partagé, elles le suivent."
+        },
+        {
+          "p": "Le plugin est open source. <a href=\"https://github.com/damione1/obsidian-souffle#readme\">Son README</a> (en anglais) explique ce qui est gardé, ce qui est mis à jour et les limites connues."
+        }
+      ]
+    },
+    {
+      "id": "herdr-needs",
+      "h": "Ce qu'il vous faut",
+      "blocks": [
+        {
+          "p": "<a href=\"https://herdr.dev\">Herdr</a> pour macOS sur Apple Silicon, et Soufflé 0.24.0 ou plus récent, ouvert. L'option de la première étape permet aux autres programmes de votre Mac, pas seulement à Herdr, de lancer une dictée. Voir <a href=\"/fr/docs/mcp-and-command-line/#cli\">le guide de la ligne de commande</a>."
+        },
+        {
+          "p": "L'agent qui installe le mod vérifie d'abord Soufflé. Pour l'installer à la main, suivez <a href=\"https://github.com/damione1/herdr-souffle#readme\">le README</a> (en anglais)."
+        }
+      ]
+    },
+    {
+      "id": "herdr-shortcuts",
+      "h": "Raccourcis proposés",
+      "blocks": [
+        {
+          "table": [
+            [
+              "<kbd>Cmd+Alt+S</kbd>",
+              "Dicter à l'agent où vous êtes. Appuyez de nouveau pour arrêter et envoyer."
+            ],
+            [
+              "<kbd>Cmd+Alt+1</kbd> à <kbd>4</kbd>",
+              "Dicter à la conversation liée à ce numéro, de partout dans Herdr."
+            ],
+            [
+              "<kbd>Cmd+Alt+Shift+S</kbd>",
+              "Annuler. Rien n'est envoyé."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herdr-limits",
+      "h": "Avant de parler",
+      "blocks": [
+        {
+          "p": "Le message est envoyé avec Entrée dès qu'il est prêt : vous ne le relisez pas avant."
+        },
+        {
+          "p": "Si l'agent a quitté, a changé ou attend une réponse, le texte reste dans la barre et vous décidez. Après une annulation, les mots restent dans l'historique de Soufflé. Une dictée s'arrête d'elle-même après neuf minutes."
+        },
+        {
+          "p": "La transcription se fait sur votre Mac. L'agent reçoit ensuite le texte et peut l'envoyer à son propre fournisseur d'IA."
+        }
+      ]
     }
   ],
   "startHere": "Première utilisation ?",
@@ -1408,7 +1496,11 @@
   "quickStart": "Pour commencer",
   "nextSteps": "Pour aller plus loin",
   "updated": "Mis à jour le",
-  "updatedDate": "29 décembre 2026",
+  "updatedDate": "31 décembre 2026",
   "readGuide": "Guide :",
-  "experimental": "Expérimental"
+  "experimental": "Expérimental",
+  "integrations": {
+    "title": "Intégrations",
+    "intro": "Utilisez Soufflé avec les apps que vous avez déjà."
+  }
 }

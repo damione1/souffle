@@ -150,7 +150,9 @@
     "sub": "Soufflé schlägt ein Modell für deine Sprache vor. Du kannst jederzeit ein anderes wählen. Alle laufen auf deinem Mac.",
     "choose": "Diktiersprache",
     "other": "Andere Sprache",
-    "brief": { "pt-BR": "Portugiesisch" },
+    "brief": {
+      "pt-BR": "Portugiesisch"
+    },
     "advice": "Unser Rat",
     "others": "Andere Modelle",
     "size": "Größe",
@@ -221,6 +223,23 @@
     ],
     "more": "Export und Datenordner sind in den Anleitungen erklärt.",
     "moreTools": "Assistenten verbinden oder die Kommandozeile nutzen"
+  },
+  "integrations": {
+    "title": "Passt zu deinen Tools.",
+    "items": {
+      "obsidian": {
+        "h": "Obsidian",
+        "d": "Deine beendeten Meetings werden zu Notizen in deinem Vault."
+      },
+      "herdr": {
+        "h": "Herdr",
+        "d": "Diktiere deinen KI-Agenten per Stimme."
+      },
+      "mcp-and-command-line": {
+        "h": "KI-Assistenten, über MCP",
+        "d": "Claude und andere MCP-Clients können deine Meetings und Diktate durchsuchen."
+      }
+    }
   },
   "questions": {
     "title": "Vor dem Download.",

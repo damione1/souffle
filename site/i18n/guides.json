@@ -90,7 +90,28 @@
     }
   },
   {
+    "slug": "obsidian",
+    "group": "integrations",
+    "sections": [
+      "obsidian-needs",
+      "obsidian-notes",
+      "obsidian-data"
+    ],
+    "icon": "filetext"
+  },
+  {
+    "slug": "herdr",
+    "group": "integrations",
+    "sections": [
+      "herdr-needs",
+      "herdr-shortcuts",
+      "herdr-limits"
+    ],
+    "icon": "mic"
+  },
+  {
     "slug": "mcp-and-command-line",
+    "group": "integrations",
     "sections": [
       "mcp",
       "cli"

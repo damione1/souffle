@@ -6,6 +6,17 @@ isDocs: true
 tags: sitemap
 ---
 {% from "partials/guide_label.njk" import guideLabel %}
+{% macro card(entry, locale, t, sections, level) %}
+<section class="guide-card">
+  <h{{ level }} class="t-m"><a class="guide-link" href="/{{ locale.dir }}docs/{{ entry.slug }}/">{{ guideLabel(entry, locale, t.docs.experimental, 23) }}</a></h{{ level }}>
+  <p class="t-xs measure">{{ entry[locale.code].description }}</p>
+  <ul class="guide-topics t-2xs">
+    {% for section in sections %}
+    <li id="{{ section.id }}"><a href="/{{ locale.dir }}docs/{{ entry.slug }}/#{{ section.id }}">{{ section.h }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endmacro %}
 <div class="band">
   <div class="sheet docs-hub">
     <header class="docs-lede">
@@ -14,18 +25,14 @@ tags: sitemap
       <p class="t-2xs dim">{{ t.docs.startHere }} <a href="/{{ locale.dir }}docs/{{ guides[0].slug }}/">{{ guides[0][locale.code].title }}</a></p>
     </header>
     <div class="guide-list">
-      {% for entry in guides %}
-      {% set text = entry[locale.code] %}
-      <section class="guide-card">
-        <h2 class="t-m"><a class="guide-link" href="/{{ locale.dir }}docs/{{ entry.slug }}/">{{ guideLabel(entry, locale, t.docs.experimental, 23) }}</a></h2>
-        <p class="t-xs measure">{{ text.description }}</p>
-        <ul class="guide-topics t-2xs">
-          {% for section in t.docs.sections | guideSections(entry.sections) %}
-          <li id="{{ section.id }}"><a href="/{{ locale.dir }}docs/{{ entry.slug }}/#{{ section.id }}">{{ section.h }}</a></li>
-          {% endfor %}
-        </ul>
-      </section>
-      {% endfor %}
+      {% for entry in guides %}{% if not entry.group %}{{ card(entry, locale, t, t.docs.sections | guideSections(entry.sections), 2) }}{% endif %}{% endfor %}
     </div>
+    <section class="docs-section" id="integrations">
+      <h2 class="t-l">{{ t.docs.integrations.title }}</h2>
+      <p class="t-s measure">{{ t.docs.integrations.intro }}</p>
+      <div class="guide-list">
+        {% for entry in guides %}{% if entry.group == "integrations" %}{{ card(entry, locale, t, t.docs.sections | guideSections(entry.sections), 3) }}{% endif %}{% endfor %}
+      </div>
+    </section>
   </div>
 </div>
