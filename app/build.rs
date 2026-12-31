@@ -35,6 +35,13 @@ fn main() {
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn swift_target() -> String {
+    println!("cargo:rerun-if-env-changed=MACOSX_DEPLOYMENT_TARGET");
+    let minimum = std::env::var("MACOSX_DEPLOYMENT_TARGET").expect("set in .cargo/config.toml");
+    format!("arm64-apple-macosx{minimum}")
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn build_apple_speech_bridge() {
     use std::{env, path::PathBuf, process::Command};
     println!("cargo::rustc-check-cfg=cfg(apple_speech_stub)");
@@ -76,7 +83,7 @@ fn build_apple_speech_bridge() {
             .args([
                 "-parse-as-library",
                 "-target",
-                "arm64-apple-macosx11.0",
+                &swift_target(),
                 "-sdk",
                 &sdk,
                 "-O",
@@ -193,7 +200,7 @@ fn build_apple_intelligence_bridge() {
         .args([
             "-parse-as-library",
             "-target",
-            "arm64-apple-macosx11.0",
+            &swift_target(),
             "-sdk",
             &sdk_path,
             "-O",
@@ -307,7 +314,7 @@ fn build_pill_panel_bridge() {
         .args([
             "-parse-as-library",
             "-target",
-            "arm64-apple-macosx13.0",
+            &swift_target(),
             "-sdk",
             &sdk_path,
             "-O",

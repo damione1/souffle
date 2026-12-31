@@ -49,6 +49,12 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
+minimum_macos="$(sed -n 's/^MACOSX_DEPLOYMENT_TARGET = "\(.*\)"$/\1/p' .cargo/config.toml)"
+if [[ -z "$minimum_macos" ]]; then
+  echo "error: no MACOSX_DEPLOYMENT_TARGET in .cargo/config.toml" >&2
+  exit 1
+fi
+
 profile="release"
 nightly=0
 dmg_mode=0
@@ -230,7 +236,7 @@ cat > "$contents/Info.plist" <<PLIST
     <key>CFBundleVersion</key>
     <string>${app_version}</string>
     <key>LSMinimumSystemVersion</key>
-    <string>13.0</string>
+    <string>${minimum_macos}</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
@@ -262,6 +268,8 @@ with open(target_path, "wb") as f:
     plistlib.dump(target, f)
 PY
 fi
+
+./scripts/check_bundle_minimum.py "$app_dir"
 
 # ---------------------------------------------------------------------------
 # Code signing (inside-out: nested Mach-O first, then the bundle as a whole)

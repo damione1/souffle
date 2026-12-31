@@ -14,7 +14,7 @@ shared Cargo target. Building does not launch the app or record audio.
 export CARGO_TARGET_DIR=/Users/damien/Library/Caches/codex-build/souffle/app/target
 export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
 export CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_TEST_DEBUG=line-tables-only
-MACOSX_DEPLOYMENT_TARGET=13.0 ./scripts/bundle-macos.sh --debug --nightly --native-aec --slint-mcp
+./scripts/bundle-macos.sh --debug --nightly --native-aec --slint-mcp
 app="$PWD/app/target/debug/bundle/macos-native-aec-mcp/Soufflé Nightly.app"
 codesign --verify --deep --strict "$app"
 codesign -dv --verbose=2 "$app" 2>&1
@@ -122,8 +122,7 @@ as part of automated UI verification. The app continues to use Skia/Metal.
 
 Build the isolated, signed probe with `./scripts/build-aec-probe.sh`. Set
 `probe="$PWD/app/target/aec-probe/Souffle AEC Probe.app/Contents/MacOS/souffle-aec-probe"`.
-Its `devices` command lists current routes without capture. The full system tap
-requires macOS 14.4 or newer; targeting macOS 13 does not validate that OS.
+Its `devices` command lists current routes without capture.
 
 The formal `capture` command uses the current default input/output; it does not
 accept `--input-uid`. Confirm the current route already matches the intended
