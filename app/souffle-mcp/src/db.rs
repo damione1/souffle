@@ -9,6 +9,9 @@
 //! `souffle-mcp` schema drift against the writer is caught by the
 //! contract test in `app/tests/mcp_sidecar_contract.rs`, which writes
 //! through the real app `Database` and reads back through this module.
+//!
+//! The dependency only goes one way: the command line of the app uses this
+//! module too (`souffle meeting list` and `show`), without the server.
 
 use souffle_schema::CompactTranscript;
 use souffle_schema::sql::column::{
@@ -32,7 +35,9 @@ use std::time::Duration;
 use rusqlite::{Connection, OpenFlags, params};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use souffle_schema::paragraphs::{PAUSE_THRESHOLD_SECONDS, SegmentLike, group_into_paragraphs};
+use souffle_schema::paragraphs::{
+    PAUSE_THRESHOLD_SECONDS, Paragraph, SegmentLike, group_into_paragraphs,
+};
 use souffle_schema::{APP_IDENTIFIER, DB_FILENAME, SearchSource, Speaker};
 use thiserror::Error;
 
@@ -370,10 +375,6 @@ impl McpDb {
         // Read-only, single row, no transaction: this cannot hold a lock the
         // app would wait on.
         let schema = check_schema(&conn);
-        if let Err(verdict) = &schema {
-            // stdout carries MCP protocol traffic, so diagnostics go to stderr.
-            eprintln!("souffle-mcp: {}", verdict.to_error());
-        }
         Ok(Self {
             conn: Mutex::new(conn),
             schema,
@@ -503,6 +504,16 @@ impl McpDb {
     }
 
     pub fn get_meeting(&self, id: &str, include: IncludeSet) -> Result<MeetingDetail, McpDbError> {
+        self.get_meeting_with(id, include, render_paragraph)
+    }
+
+    /// `paragraph` renders each paragraph of a transcript that was not edited.
+    pub fn get_meeting_with(
+        &self,
+        id: &str,
+        include: IncludeSet,
+        paragraph: fn(&Paragraph) -> String,
+    ) -> Result<MeetingDetail, McpDbError> {
         let compact_presence = self.compact_presence("")?;
         // `rusqlite::Error` is a foreign `#[non_exhaustive]` enum: listing its
         // variants here would be neither possible nor useful.
@@ -524,7 +535,7 @@ impl McpDb {
                 other => McpDbError::Query(other),
             })?;
 
-        self.build_meeting_detail(row, include)
+        self.build_meeting_detail(row, include, paragraph)
     }
 
     pub fn latest_meeting(&self, include: IncludeSet) -> Result<MeetingDetail, McpDbError> {
@@ -561,6 +572,7 @@ impl McpDb {
         &self,
         row: MeetingRow,
         include: IncludeSet,
+        paragraph: fn(&Paragraph) -> String,
     ) -> Result<MeetingDetail, McpDbError> {
         let need_segments = include.transcript || include.metadata;
         let segments = if need_segments {
@@ -572,7 +584,7 @@ impl McpDb {
             Some(
                 row.edited_transcript
                     .clone()
-                    .unwrap_or_else(|| render_transcript(&segments)),
+                    .unwrap_or_else(|| render_transcript(&segments, paragraph)),
             )
         } else {
             None
@@ -737,18 +749,23 @@ fn query_meeting_rows(
         .map_err(McpDbError::Query)
 }
 
-/// Plain-text transcript for an AI assistant: the same paragraphs the app
-/// exports and shows (`souffle_schema::paragraphs`), each prefixed with the
-/// speaker label when known, separated by blank lines, no timestamps.
-fn render_transcript(segments: &[SegmentRow]) -> String {
+/// The same paragraphs the app exports and shows
+/// (`souffle_schema::paragraphs`), separated by blank lines.
+fn render_transcript(segments: &[SegmentRow], paragraph: fn(&Paragraph) -> String) -> String {
     group_into_paragraphs(segments, PAUSE_THRESHOLD_SECONDS)
-        .into_iter()
-        .map(|p| match p.speaker {
-            Some(speaker) => format!("{}: {}", speaker.display_name(), p.text),
-            None => p.text,
-        })
+        .iter()
+        .map(paragraph)
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+/// Plain text for an AI assistant: prefixed with the speaker label when known,
+/// no timestamps.
+fn render_paragraph(p: &Paragraph) -> String {
+    match p.speaker {
+        Some(speaker) => format!("{}: {}", speaker.display_name(), p.text),
+        None => p.text.clone(),
+    }
 }
 
 #[cfg(test)]
