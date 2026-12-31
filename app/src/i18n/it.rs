@@ -90,6 +90,18 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Copiato. Premi ⌘V",
             body: "Per incollare automaticamente serve il permesso Accessibilità. La dettatura è stata salvata nella cronologia.",
         },
+        paste_override_missing: Notice {
+            title: "Copiato. Premi ⌘V",
+            body: "Per incollare automaticamente serve il permesso “Ignora protezioni di sistema e app”.",
+        },
+        paste_override_missing_saved: Notice {
+            title: "Copiato. Premi ⌘V",
+            body: "Per incollare automaticamente serve il permesso “Ignora protezioni di sistema e app”. La dettatura è stata salvata nella cronologia.",
+        },
+        paste_unconfirmed: Notice {
+            title: "Testo forse non incollato",
+            body: "Se il testo non è arrivato, premi ⌘V: è stato copiato. Poi controlla Soufflé in Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app.",
+        },
         paste_failed: Notice {
             title: "Impossibile incollare",
             body: "Non è stato possibile incollare automaticamente l'ultima dettatura.",

@@ -1,0 +1,50 @@
+// The texts that name the Accessibility permission. macOS 27.3 calls it
+// "System & App Protection Override", with Apple's own name in each language.
+export global AccessibilityText {
+    in property <bool> protection-override;
+
+    public pure function name() -> string {
+        if root.protection-override { return @tr("permissions.override"); }
+        return @tr("permissions.accessibility");
+    }
+    public pure function denied() -> string {
+        if root.protection-override { return @tr("permissions.override.denied"); }
+        return @tr("permissions.accessibilityDenied");
+    }
+    public pure function enable-in-settings() -> string {
+        if root.protection-override { return @tr("permissions.override.enable"); }
+        return @tr("permissions.enableAccessibility");
+    }
+    public pure function not-registered() -> string {
+        if root.protection-override { return @tr("permissions.override.register"); }
+        return @tr("permissions.registerAccessibility");
+    }
+    public pure function repair-hint() -> string {
+        if root.protection-override { return @tr("permissions.override.repairHint"); }
+        return @tr("permissions.repairHint");
+    }
+    public pure function repair-unneeded() -> string {
+        if root.protection-override { return @tr("permissions.override.repairUnneeded"); }
+        return @tr("permissions.repairUnneeded");
+    }
+    public pure function duplicate-install(app: string) -> string {
+        if root.protection-override { return @tr("permissions.override.duplicateInstall", app); }
+        return @tr("permissions.duplicateInstall", app);
+    }
+    public pure function permissions-check() -> string {
+        if root.protection-override { return @tr("settings.permissionsDialog.overrideDescription"); }
+        return @tr("settings.permissionsDialog.description");
+    }
+    public pure function shortcut-waits() -> string {
+        if root.protection-override { return @tr("settings.interface.shortcutOverride"); }
+        return @tr("settings.interface.shortcutPermission");
+    }
+    public pure function paste-waits() -> string {
+        if root.protection-override { return @tr("onboarding.shortcut.needsOverride"); }
+        return @tr("onboarding.shortcut.needsAccessibility");
+    }
+    public pure function paste-denied() -> string {
+        if root.protection-override { return @tr("home.paste.overrideDenied"); }
+        return @tr("home.paste.permissionDenied");
+    }
+}

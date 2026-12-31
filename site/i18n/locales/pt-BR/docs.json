@@ -83,6 +83,9 @@
         },
         {
           "p": "Negar uma permissão desativa apenas o recurso que depende dela. Sem Áudio do sistema, a reunião ainda grava seu microfone, e a transcrição recebe a indicação <em>Somente microfone</em>. Sem Acessibilidade, o texto ditado é copiado para a área de transferência em vez de ser inserido, e um atalho de uma só tecla não consegue instalar a captura de eventos; os atalhos clássicos com tecla modificadora continuam funcionando."
+        },
+        {
+          "p": "A partir do macOS 27.3, a permissão Acessibilidade de um app como o Soufflé se chama <strong>Ignorar a Proteção do Sistema e dos Apps</strong> nos Ajustes do Sistema. Se o macOS indicar que bloqueia a colagem, o texto também fica na área de transferência e uma notificação diz qual ajuste verificar."
         }
       ]
     },

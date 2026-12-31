@@ -10,6 +10,7 @@ use souffle_lib::settings::{AppSettings, DictionaryLearningMode};
 
 use crate::AppHandle;
 use crate::edit_learning::{self, PastedDictation};
+use crate::failures::log_safe;
 use crate::paste_line::PasteTurn;
 
 /// Who gets the text of one dictation. Settled once, when its end is asked for:
@@ -100,6 +101,7 @@ pub(crate) trait DictationOutput: Send + Sync {
     fn frontmost(&self) -> FrontmostApp;
     fn paste(&self, text: String, settings: &AppSettings) -> Result<(), String>;
     fn copy(&self, text: String) -> Result<(), String>;
+    fn notify_paste_failed(&self, handle: AppHandle, error: String);
     fn learn(&self, handle: AppHandle, mode: DictionaryLearningMode, dictation: PastedDictation);
     fn stop_learning(&self);
 }
@@ -117,6 +119,12 @@ impl DictationOutput for SystemOutput {
 
     fn copy(&self, text: String) -> Result<(), String> {
         souffle_lib::commands::copy_text(text)
+    }
+
+    fn notify_paste_failed(&self, handle: AppHandle, error: String) {
+        if let Err(e) = souffle_lib::commands::notify_paste_failed(handle, error, true) {
+            tracing::warn!("Paste failure notification failed: {}", log_safe(e));
+        }
     }
 
     fn learn(&self, handle: AppHandle, mode: DictionaryLearningMode, dictation: PastedDictation) {
@@ -137,6 +145,7 @@ pub(crate) mod fake {
     pub(crate) enum Sent {
         Pasted(String),
         Copied(String),
+        PasteFailureNotified(String),
         Learning {
             pasted: String,
             target_app: Option<String>,
@@ -148,6 +157,7 @@ pub(crate) mod fake {
     pub(crate) struct FakeOutput {
         frontmost: FrontmostApp,
         sent: Mutex<Vec<Sent>>,
+        paste_error: Mutex<Option<String>>,
     }
 
     impl FakeOutput {
@@ -158,7 +168,12 @@ pub(crate) mod fake {
                     name: Some(name.into()),
                 },
                 sent: Mutex::default(),
+                paste_error: Mutex::default(),
             })
+        }
+
+        pub(crate) fn fail_pastes(&self, error: &str) {
+            *self.paste_error.lock().unwrap() = Some(error.into());
         }
 
         pub(crate) fn another_app() -> Arc<Self> {
@@ -181,12 +196,16 @@ pub(crate) mod fake {
 
         fn paste(&self, text: String, _: &AppSettings) -> Result<(), String> {
             self.record(Sent::Pasted(text));
-            Ok(())
+            self.paste_error.lock().unwrap().clone().map_or(Ok(()), Err)
         }
 
         fn copy(&self, text: String) -> Result<(), String> {
             self.record(Sent::Copied(text));
             Ok(())
+        }
+
+        fn notify_paste_failed(&self, _: AppHandle, error: String) {
+            self.record(Sent::PasteFailureNotified(error));
         }
 
         fn learn(&self, _: AppHandle, _: DictionaryLearningMode, dictation: PastedDictation) {

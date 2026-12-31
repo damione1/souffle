@@ -83,6 +83,9 @@
         },
         {
           "p": "Refusing one disables only the feature that needs it. Without System audio a meeting still records your microphone and the transcript is labelled <em>Mic only</em>. Without Accessibility the dictated text is copied to the clipboard instead of being inserted for you, and a single-key shortcut cannot install its event tap; classic modifier shortcuts still work."
+        },
+        {
+          "p": "From version 27.3, macOS calls the Accessibility permission of an app like Soufflé <strong>System & App Protection Override</strong>. If macOS reports that it blocks the paste, the text also stays on the clipboard and a notification tells you which setting to check."
         }
       ]
     },
