@@ -89,6 +89,26 @@
       "Choose a meeting export for a single transcript, or use the archive export for everything. Connect an MCP client only when you want it to have access to your local transcripts."
     ]
   },
+  "obsidian": {
+    "title": "Meeting transcripts in Obsidian",
+    "description": "File your Soufflé meetings as Obsidian notes: transcript, summary, decisions and action items. Import again without losing what you wrote.",
+    "intro": "The Souffle plugin turns each finished meeting into a note in your vault. Run the import again at any time: notes are updated without duplicates, and what you wrote stays.",
+    "steps": [
+      "In Obsidian, install the community plugin named Souffle, without the accent, then enable it.",
+      "Open the command palette, run “Souffle: Import meetings” and choose a folder for the notes.",
+      "Run the command again when you want new meetings and changes."
+    ]
+  },
+  "herdr": {
+    "title": "Dictate to your agents in Herdr",
+    "description": "Speak to your AI agents in Herdr with Soufflé. Choose an agent, press a key and talk: the transcription runs on your Mac and the text goes to that agent.",
+    "intro": "Soufflé for Herdr adds a dictation bar to Herdr. Click an agent, press a key and speak. The text goes to that agent, even if you switch to another tab while you talk.",
+    "steps": [
+      "In Soufflé, turn on “Let other programs start a dictation” in Settings → System → Command line. It is off by default.",
+      "Ask an agent in Herdr to install the mod from github.com/damione1/herdr-souffle, then choose your shortcuts.",
+      "Click an agent, press your shortcut, wait for the red dot and speak. Press it again to send."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Local MCP server and command line",
     "description": "Let Claude Desktop, Claude Code or another MCP client search your Soufflé meetings and dictations. The server is local, read-only and free.",
