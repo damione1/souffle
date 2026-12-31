@@ -528,9 +528,13 @@ msgstr "Dieses Modell versteht kein Deutsch."
 msgid "onboarding.shortcut.instructions"
 msgstr "Klicke auf den Kurzbefehl und drücke die neuen Tasten. Esc bricht ab."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr "Für das automatische Einsetzen fehlt noch die Berechtigung „Bedienungshilfen“. Der Text landet stattdessen in deinem Verlauf."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Einsetzen fehlgeschlagen: Soufflé fehlt die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“. Der Text wurde in die Zwischenablage kopiert."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -650,7 +654,11 @@ msgstr "Alias sichern"
 msgid "dictionary.alias.save"
 msgstr "Sichern"
 
-#: ui/components/error_labels.slint:5
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "macOS hat das Einsetzen vielleicht blockiert. Der Text wurde in die Zwischenablage kopiert: Drücke ⌘V, falls er nicht angekommen ist. Prüfe dann Soufflé unter Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."
+
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Einsetzen fehlgeschlagen: Soufflé fehlt die Berechtigung „Bedienungshilfen“. Der Text wurde in die Zwischenablage kopiert."
 
@@ -1937,6 +1945,10 @@ msgstr "Warte, bis das Modell geladen ist."
 msgid "update.blocked.unloading"
 msgstr "Warte, bis das Modell entladen ist."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "Umgehen von Schutzfunktionen für System und Apps"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
@@ -2106,9 +2118,13 @@ msgstr "Hinzufügen"
 msgid "settings.permissionsDialog.title"
 msgstr "macOS-Berechtigungen"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr "Prüfe jede Berechtigung. Beim Reparieren wird nur der Eintrag „Bedienungshilfen“ zurückgesetzt, bevor der Zugriff erneut angefragt wird."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "Dein Kurzbefehl mit nur einer Taste funktioniert erst, wenn die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“ erteilt ist."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2200,9 +2216,13 @@ msgstr "Zum Aufnehmen gedrückt halten, zum Stoppen loslassen."
 msgid "settings.interface.shortcutRecording"
 msgstr "Beende die Aufnahme, bevor du Kurzbefehle änderst."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr "Dein Kurzbefehl mit nur einer Taste funktioniert erst, wenn die Berechtigung „Bedienungshilfen“ erteilt ist."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Ohne „Umgehen von Schutzfunktionen für System und Apps“ landet der Text im Verlauf, statt eingesetzt zu werden."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3510,9 +3530,13 @@ msgstr "Mikrofon"
 msgid "permissions.systemAudio"
 msgstr "Systemaudio"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Bedienungshilfen"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Zugriff verweigert? Öffne Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3543,9 +3567,13 @@ msgstr "Einstellungen öffnen"
 msgid "permissions.allow"
 msgstr "Erlauben"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr "Bedienungshilfen verweigert? Öffne Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Erlaube Soufflé unter Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3555,25 +3583,41 @@ msgstr "Verweigert. Erlaube den Zugriff in den Systemeinstellungen und starte So
 msgid "permissions.noMicrophone"
 msgstr "Kein Mikrofon gefunden."
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "Die Bedienungshilfen funktionieren, nichts zu reparieren."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "Eine weitere Kopie von Soufflé ist installiert ({}). macOS kann ihr die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“ zuweisen: Lösche sie, wenn du sie nicht verwendest."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Aktiviere Soufflé unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "Soufflé fehlt noch in der Liste. Füge es hinzu: Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS hat Soufflé nicht wieder eingetragen. Füge die App unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen hinzu."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Besteht das Problem weiter? Repariere den Eintrag „Umgehen von Schutzfunktionen für System und Apps“."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
 msgstr "Berechtigung erteilt, starte Soufflé neu."
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Besteht das Problem weiter? Repariere den Eintrag „Bedienungshilfen“."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "Soufflé hat die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“, nichts zu reparieren."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3600,9 +3644,13 @@ msgstr "Soufflé neu starten"
 msgid "permissions.repair"
 msgstr "Reparieren"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "Eine weitere Kopie von Soufflé ist installiert ({}). macOS kann ihr die Berechtigung „Bedienungshilfen“ zuweisen: Lösche sie, wenn du sie nicht verwendest."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Prüfe jede Berechtigung. Beim Reparieren wird nur der Eintrag „Umgehen von Schutzfunktionen für System und Apps“ zurückgesetzt, bevor der Zugriff erneut angefragt wird."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

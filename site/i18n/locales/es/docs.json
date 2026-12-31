@@ -79,6 +79,9 @@
         },
         {
           "p": "Rechazar un permiso solo desactiva la función que lo necesita. Sin Audio del sistema, la reunión sigue grabando tu micrófono y la transcripción lleva la etiqueta <em>Solo micrófono</em>. Sin Accesibilidad, el texto dictado se copia en el portapapeles en lugar de insertarse y un atajo de una sola tecla no puede instalar su captura de eventos; los atajos clásicos con teclas modificadoras siguen funcionando."
+        },
+        {
+          "p": "Desde macOS 27.3, Ajustes del Sistema llama <strong>Anulación de las protecciones del sistema y las apps</strong> al permiso Accesibilidad de una app como Soufflé. Si macOS indica que bloquea el pegado, el texto también se queda en el portapapeles y una notificación te dice qué ajuste revisar."
         }
       ]
     },

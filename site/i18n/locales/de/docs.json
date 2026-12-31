@@ -79,6 +79,9 @@
         },
         {
           "p": "Verweigerst du eine Berechtigung, fällt nur die Funktion weg, die sie braucht. Ohne die Berechtigung „Systemaudio“ nimmt ein Meeting weiterhin dein Mikrofon auf, und das Transkript trägt den Hinweis <em>Nur Mikrofon</em>. Ohne „Bedienungshilfen“ wird der diktierte Text in die Zwischenablage kopiert, statt eingesetzt zu werden, und ein Kurzbefehl mit nur einer Taste kann seinen Event Tap nicht einrichten. Klassische Kurzbefehle mit Sondertasten funktionieren weiterhin."
+        },
+        {
+          "p": "Ab macOS 27.3 heißt die Berechtigung „Bedienungshilfen“ für eine App wie Soufflé in den Systemeinstellungen <strong>Umgehen von Schutzfunktionen für System und Apps</strong>. Meldet macOS, dass es das Einsetzen blockiert, bleibt der Text auch in der Zwischenablage, und eine Mitteilung nennt dir die Einstellung, die du prüfen solltest."
         }
       ]
     },

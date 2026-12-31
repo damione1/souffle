@@ -2,6 +2,7 @@ import { PermissionRow, PermissionsStep } from "../onboarding/permissions_step.s
 import { AccessibilityRepairNotice, PermissionKind } from "../../types.slint";
 import { ControlSize, DialogTabPolicy, KitDialog, DialogSize, ButtonIntent } from "@kit";
 import { Typography } from "@typography";
+import { AccessibilityText } from "../accessibility_text.slint";
 
 export component SettingsPermissionsDialog inherits KitDialog {
     in property <[PermissionRow]> rows;
@@ -18,7 +19,7 @@ export component SettingsPermissionsDialog inherits KitDialog {
 
     callback close-requested();
     title: @tr("settings.permissionsDialog.title");
-    description: @tr("settings.permissionsDialog.description");
+    description: AccessibilityText.permissions-check();
     close-label: @tr("settings.permissionsDialog.close");
     tab-policy: DialogTabPolicy.native;
     modal-layer: 1;

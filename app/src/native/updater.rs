@@ -243,15 +243,23 @@ pub(crate) fn running_bundle_path() -> Result<PathBuf, String> {
 /// app fully usable. Only reached after [`download_and_verify`] already
 /// checked the signature, so `bytes` here is trusted.
 pub fn install_bundle(bytes: &[u8]) -> Result<(), String> {
-    let bundle_path = running_bundle_path()?;
-    let tmp_dir = std::env::temp_dir().join(format!("souffle-update-{}", std::process::id()));
-    let result = extract_and_swap(
+    replace_bundle(
         bytes,
-        &bundle_path,
-        &tmp_dir,
+        &running_bundle_path()?,
         &current_version(),
         MacosVersion::running(),
-    );
+    )
+}
+
+fn replace_bundle(
+    bytes: &[u8],
+    bundle_path: &Path,
+    installed: &str,
+    system: MacosVersion,
+) -> Result<(), String> {
+    // macOS keeps the first Info.plist it reads at a path.
+    let tmp_dir = std::env::temp_dir().join(format!("souffle-update-{}", uuid::Uuid::new_v4()));
+    let result = extract_and_swap(bytes, bundle_path, &tmp_dir, installed, system);
     let _ = std::fs::remove_dir_all(&tmp_dir);
     result
 }
@@ -626,6 +634,50 @@ mod tests {
             assert_eq!(marker, "old");
             assert!(!bundle.with_extension("app.update-backup").exists());
         }
+    }
+
+    fn archive_of(version: &str, minimum: &str) -> Vec<u8> {
+        let src = tempfile::tempdir().unwrap();
+        write_info_plist(
+            &write_fake_app(src.path(), "Soufflé.app", version),
+            &[
+                ("CFBundleShortVersionString", version),
+                ("LSMinimumSystemVersion", minimum),
+            ],
+        );
+        tar_gz_of(src.path(), "Soufflé.app")
+    }
+
+    #[test]
+    fn an_older_app_is_refused_after_an_attempt_the_disk_refused() {
+        let install = tempfile::tempdir().unwrap();
+        let bundle = write_fake_app(install.path(), "Soufflé.app", AFTER);
+        let nowhere = install.path().join("nowhere/Soufflé.app");
+        let system = macos("15.0");
+
+        let err =
+            replace_bundle(&archive_of("0.31.0", "13.0"), &nowhere, AFTER, system).unwrap_err();
+        assert!(err.contains("Move current app aside"), "{err}");
+
+        let err = replace_bundle(&archive_of(BEFORE, "13.0"), &bundle, AFTER, system).unwrap_err();
+        assert!(err.contains("not newer"), "{err}");
+        let marker = std::fs::read_to_string(bundle.join("Contents/marker")).unwrap();
+        assert_eq!(marker, AFTER);
+    }
+
+    #[test]
+    fn a_good_update_is_installed_after_one_that_was_refused() {
+        let install = tempfile::tempdir().unwrap();
+        let bundle = write_fake_app(install.path(), "Soufflé.app", BEFORE);
+        let system = macos("14.8.3");
+
+        let err =
+            replace_bundle(&archive_of("0.31.0", "15.0"), &bundle, BEFORE, system).unwrap_err();
+        assert!(err.contains("macOS 15"), "{err}");
+
+        replace_bundle(&archive_of(AFTER, "13.0"), &bundle, BEFORE, system).unwrap();
+        let marker = std::fs::read_to_string(bundle.join("Contents/marker")).unwrap();
+        assert_eq!(marker, AFTER);
     }
 
     #[test]
