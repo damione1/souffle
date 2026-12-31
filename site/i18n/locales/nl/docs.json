@@ -83,6 +83,9 @@
         },
         {
           "p": "Als je een toestemming weigert, werkt alleen de functie niet waarvoor die nodig is. Zonder Systeemaudio neemt een vergadering nog steeds je microfoon op en krijgt het transcript het label <em>Alleen microfoon</em>. Zonder Toegankelijkheid wordt de gedicteerde tekst naar het klembord gekopieerd in plaats van ingevoegd, en kan een sneltoets met één toets zijn event tap niet installeren. Gewone sneltoetsen met een speciale toets blijven werken."
+        },
+        {
+          "p": "Vanaf macOS 27.3 heet de toestemming Toegankelijkheid voor een app als Soufflé in Systeeminstellingen <strong>Opheffing systeem- en appbeveiliging</strong>. Als macOS meldt dat het plakken wordt geblokkeerd, blijft de tekst ook op het klembord staan en vertelt een melding je welke instelling je moet controleren."
         }
       ]
     },

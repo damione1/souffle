@@ -83,6 +83,9 @@
         },
         {
           "p": "Rifiutare un permesso disattiva solo la funzione che ne ha bisogno. Senza Audio di sistema la riunione registra comunque il microfono e la trascrizione riporta l'etichetta <em>Solo microfono</em>. Senza Accessibilità il testo dettato viene copiato negli appunti invece di essere inserito, e una scorciatoia a tasto singolo non può installare il suo event tap; le scorciatoie classiche con tasto modificatore continuano a funzionare."
+        },
+        {
+          "p": "Da macOS 27.3, per un'app come Soufflé il permesso Accessibilità si chiama <strong>Ignora protezioni di sistema e app</strong> in Impostazioni di Sistema. Se macOS segnala che impedisce di incollare, il testo resta anche negli appunti e una notifica ti dice quale impostazione controllare."
         }
       ]
     },

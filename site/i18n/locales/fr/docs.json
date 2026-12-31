@@ -83,6 +83,9 @@
         },
         {
           "p": "Refuser une permission ne désactive que la fonction concernée. Sans Audio système, une réunion enregistre quand même votre micro et la transcription est marquée <em>Micro seul</em>. Sans Accessibilité, le texte dicté est copié dans le presse-papiers au lieu d'être inséré à votre place et un raccourci à une seule touche ne peut pas installer son tap ; les raccourcis classiques avec modificateur fonctionnent encore."
+        },
+        {
+          "p": "À partir de macOS 27.3, les Réglages Système appellent la permission Accessibilité d'une app comme Soufflé <strong>Ignorer les protections du système et des apps</strong>. Si macOS signale qu'il bloque le collage, le texte reste aussi dans le presse-papiers et une notification vous dit quel réglage vérifier."
         }
       ]
     },
