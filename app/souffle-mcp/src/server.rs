@@ -147,7 +147,13 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are listed live (ended_at: null, is_ongoing: true); the query matches their text saved so far, which can lack up to ~15 recent segments."
+        title = "List meetings",
+        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are listed live (ended_at: null, is_ongoing: true); the query matches their text saved so far, which can lack up to ~15 recent segments.",
+        annotations(
+            title = "List meetings",
+            read_only_hint = true,
+            destructive_hint = false
+        )
     )]
     async fn list_meetings(
         &self,
@@ -166,7 +172,13 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Get a meeting by id. Use summary for an overview, compact for a lossy economical first pass (check is_stale), transcript for exact citations. Includes notes and metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true): the running app first saves every finished segment, so only the words still being transcribed are missing."
+        title = "Get a meeting",
+        description = "Get a meeting by id. Use summary for an overview, compact for a lossy economical first pass (check is_stale), transcript for exact citations. Includes notes and metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true): the running app first saves every finished segment, so only the words still being transcribed are missing.",
+        annotations(
+            title = "Get a meeting",
+            read_only_hint = true,
+            destructive_hint = false
+        )
     )]
     async fn get_meeting(
         &self,
@@ -181,7 +193,13 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Full-text search across meeting transcripts (not titles, notes or summaries), returning matched snippets ranked by relevance. Ongoing meetings are searchable live on their text saved so far: up to ~15 recent segments can be missing until the next save or a get_meeting / get_latest_meeting read."
+        title = "Search meeting transcripts",
+        description = "Full-text search across meeting transcripts (not titles, notes or summaries), returning matched snippets ranked by relevance. Ongoing meetings are searchable live on their text saved so far: up to ~15 recent segments can be missing until the next save or a get_meeting / get_latest_meeting read.",
+        annotations(
+            title = "Search meeting transcripts",
+            read_only_hint = true,
+            destructive_hint = false
+        )
     )]
     async fn search_meetings(
         &self,
@@ -195,7 +213,13 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Get the latest meeting; optional include selects summary (overview), compact (lossy economical first pass), transcript (exact citations), notes or metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true): the running app first saves every finished segment, so only the words still being transcribed are missing."
+        title = "Get the latest meeting",
+        description = "Get the latest meeting; optional include selects summary (overview), compact (lossy economical first pass), transcript (exact citations), notes or metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true): the running app first saves every finished segment, so only the words still being transcribed are missing.",
+        annotations(
+            title = "Get the latest meeting",
+            read_only_hint = true,
+            destructive_hint = false
+        )
     )]
     async fn get_latest_meeting(
         &self,
@@ -208,7 +232,15 @@ impl SouffleMcpServer {
             .map_err(|e| e.to_string())
     }
 
-    #[tool(description = "List dictation history entries, newest first.")]
+    #[tool(
+        title = "List dictations",
+        description = "List dictation history entries, newest first.",
+        annotations(
+            title = "List dictations",
+            read_only_hint = true,
+            destructive_hint = false
+        )
+    )]
     async fn list_dictations(
         &self,
         Parameters(args): Parameters<ListDictationsArgs>,
@@ -402,5 +434,23 @@ mod section_contract_tests {
             schema["$defs"]["MeetingSection"]["enum"],
             json!(["compact", "transcript", "summary", "notes", "metadata"])
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_tool_has_a_title_and_is_marked_read_only() {
+        let tools = SouffleMcpServer::tool_router().list_all();
+        assert_eq!(tools.len(), 5);
+        for tool in tools {
+            let annotations = tool.annotations.expect("annotations");
+            assert!(tool.title.is_some(), "{} has no title", tool.name);
+            assert_eq!(annotations.title, tool.title, "{}", tool.name);
+            assert_eq!(annotations.read_only_hint, Some(true), "{}", tool.name);
+            assert_eq!(annotations.destructive_hint, Some(false), "{}", tool.name);
+        }
     }
 }
