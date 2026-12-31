@@ -700,6 +700,67 @@ pub(crate) fn sent_keys_blocked() -> bool {
     sent_keys_blocked_with(crate::platform::has_protection_override(), can_post_events)
 }
 
+/// Measurement build only: what macOS answers about this app, for the log.
+#[cfg(target_os = "macos")]
+pub(crate) fn log_access_readings(moment: &str, per_app: bool) {
+    #[link(name = "ApplicationServices", kind = "framework")]
+    unsafe extern "C" {
+        fn CGPreflightListenEventAccess() -> bool;
+    }
+    // SAFETY: a read without arguments.
+    let can_listen = unsafe { CGPreflightListenEventAccess() };
+    let app = |bundle_id| per_app.then(|| trusted_for_app(bundle_id));
+    tracing::info!(
+        moment,
+        protection_override = crate::platform::has_protection_override(),
+        ax_trusted = ax_is_process_trusted(),
+        can_post = can_post_events(),
+        can_listen,
+        text_edit = ?app("com.apple.TextEdit"),
+        notes = ?app("com.apple.Notes"),
+        "SOU-447 readings"
+    );
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn log_access_readings(_moment: &str, _per_app: bool) {}
+
+/// `None` when this macOS has no such option.
+#[cfg(target_os = "macos")]
+fn trusted_for_app(bundle_id: &str) -> Option<bool> {
+    use objc2_core_foundation::{CFBoolean, CFDictionary, CFRetained, CFString, CFType};
+    use std::ffi::{c_char, c_void};
+
+    unsafe extern "C" {
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        fn AXIsProcessTrustedWithOptions(options: *const c_void) -> bool;
+        static kAXTrustedCheckOptionPrompt: *const CFString;
+    }
+    const RTLD_DEFAULT: *mut c_void = -2isize as *mut c_void;
+
+    // SAFETY: the symbol, when present, is a constant CFStringRef like the
+    // prompt key; both dictionaries outlive the call.
+    unsafe {
+        let symbol = dlsym(
+            RTLD_DEFAULT,
+            c"kAXTrustedCheckOptionTargetBundleIdentifier".as_ptr(),
+        );
+        if symbol.is_null() {
+            return None;
+        }
+        let target: &CFString = &**symbol.cast::<*const CFString>();
+        let app = CFString::from_str(bundle_id);
+        let no_prompt = CFBoolean::new(false);
+        let keys: [&CFString; 2] = [&*kAXTrustedCheckOptionPrompt, target];
+        let values: [&CFType; 2] = [no_prompt.as_ref(), app.as_ref()];
+        let options: CFRetained<CFDictionary<CFString, CFType>> =
+            CFDictionary::from_slices(&keys, &values);
+        Some(AXIsProcessTrustedWithOptions(
+            CFRetained::as_ptr(&options).as_ptr().cast(),
+        ))
+    }
+}
+
 /// Earlier versions have no partial access, so they are not asked.
 fn sent_keys_blocked_with(partial_access: bool, can_post: impl FnOnce() -> bool) -> bool {
     partial_access && !can_post()

@@ -192,6 +192,7 @@ pub(crate) fn tap_is_needed(toggle: &str, push_to_talk: &str) -> bool {
 
 fn run_modifier_tap(state: Arc<AppState>) {
     thread::sleep(TAP_STARTUP_GRACE);
+    crate::permissions::log_access_readings("start", false);
     let mut warned = false;
     loop {
         // Nothing wants the tap: sleep on the condvar instead of ticking
@@ -209,6 +210,7 @@ fn run_modifier_tap(state: Arc<AppState>) {
         store_modifier_tap_status(false);
         if !warned {
             error!("Native shortcut tap not installed. Is Accessibility granted?");
+            crate::permissions::log_access_readings("tap refused", false);
             warned = true;
         }
         thread::sleep(TAP_PERMISSION_POLL);
@@ -316,6 +318,7 @@ fn install_and_run(state: Arc<AppState>) -> bool {
     match tap_result {
         Ok(tap) => {
             info!("Modifier CGEventTap installed");
+            crate::permissions::log_access_readings("tap installed", false);
             store_modifier_tap_status(true);
             TAP_PORT.store(
                 tap.mach_port().as_concrete_TypeRef() as usize,

@@ -796,7 +796,9 @@ pub fn paste_text(
         "Inserting dictation"
     );
     let started = std::time::Instant::now();
+    crate::permissions::log_access_readings("before paste", true);
     let result = crate::clipboard::paste_text(&text, delay_ms, method);
+    crate::permissions::log_access_readings("after paste", true);
     let elapsed_ms = started.elapsed().as_millis() as u64;
     match &result {
         Ok(()) => info!(elapsed_ms, "Dictation inserted"),
