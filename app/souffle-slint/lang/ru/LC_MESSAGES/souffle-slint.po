@@ -2228,7 +2228,7 @@ msgstr "Сочетание из одной клавиши не заработа�
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Для автовставки нужно разрешение «Обход защиты системы и приложений», а оно ещё не выдано. Пока текст будет попадать в историю."
+msgstr "Без разрешения «Обход защиты системы и приложений» текст попадёт в историю и не будет вставлен."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

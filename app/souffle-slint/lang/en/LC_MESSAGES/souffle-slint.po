@@ -1978,7 +1978,7 @@ msgstr "Your single-key shortcut won't work until Accessibility is granted."
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Automatic paste needs System & App Protection Override, which isn't granted yet. Your dictation will go to your history instead."
+msgstr "Without the System & App Protection Override permission, your dictation goes to your history instead of being pasted."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

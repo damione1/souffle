@@ -2222,7 +2222,7 @@ msgstr "Dein Kurzbefehl mit nur einer Taste funktioniert erst, wenn die Berechti
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Für das automatische Einsetzen fehlt noch die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“. Der Text landet stattdessen in deinem Verlauf."
+msgstr "Ohne „Umgehen von Schutzfunktionen für System und Apps“ landet der Text im Verlauf, statt eingesetzt zu werden."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3593,7 +3593,7 @@ msgstr "Aktiviere Soufflé unter Systemeinstellungen > Datenschutz & Sicherheit 
 
 #: ui/components/accessibility_text.slint:19
 msgid "permissions.override.register"
-msgstr "macOS hat Soufflé nicht wieder eingetragen. Füge die App unter Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps hinzu."
+msgstr "Soufflé fehlt noch in der Liste. Füge es hinzu: Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."
 
 #: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"

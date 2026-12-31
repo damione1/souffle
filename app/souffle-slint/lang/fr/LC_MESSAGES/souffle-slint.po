@@ -1990,7 +1990,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Le collage automatique a besoin de l'autorisation « Ignorer les protections du système et des apps », qui n'est pas encore accordée. Le texte ira dans votre historique à la place."
+msgstr "Sans l'autorisation « Ignorer les protections du système et des apps », le texte ira dans votre historique sans être collé."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

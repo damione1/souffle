@@ -2222,7 +2222,7 @@ msgstr "La scorciatoia a tasto singolo non funzionerà finché non concedi il pe
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Per incollare automaticamente serve il permesso “Ignora protezioni di sistema e app”, non ancora concesso. Nel frattempo il testo andrà nella cronologia."
+msgstr "Senza il permesso “Ignora protezioni di sistema e app”, il testo andrà nella cronologia invece di essere incollato."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

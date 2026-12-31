@@ -2236,7 +2236,7 @@ msgstr "Skrót z jednym klawiszem nie zadziała, dopóki nie nadasz uprawnienia 
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Automatyczne wklejanie wymaga uprawnienia „Obejście ochrony systemowej i aplikacji”, którego jeszcze nie nadano. Tekst trafi na razie do historii."
+msgstr "Bez uprawnienia „Obejście ochrony systemowej i aplikacji” tekst trafi do historii, zamiast zostać wklejony."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

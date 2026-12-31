@@ -98,8 +98,8 @@ export component PermissionsStep inherits VerticalLayout {
             KitDivider {}
 
             HorizontalLayout {
-                padding-top: root.compact ? root.unit * 2.75 : root.unit * 3;
-                padding-bottom: root.compact ? root.unit * 2.75 : root.unit * 3;
+                padding-top: root.unit * (root.compact ? 2.75 : AccessibilityText.protection-override ? 2 : 3); // its name may take two lines
+                padding-bottom: self.padding-top;
                 spacing: root.compact ? root.unit * 3 : root.unit * 3.5;
                 cross-axis-alignment: CrossAxisAlignment.center;
 

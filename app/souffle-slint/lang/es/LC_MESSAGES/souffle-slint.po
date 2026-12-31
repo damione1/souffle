@@ -2222,7 +2222,7 @@ msgstr "Tu atajo de una sola tecla no funcionará hasta que concedas el permiso 
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "El pegado automático necesita el permiso “Anulación de las protecciones del sistema y las apps”, aún sin conceder. Mientras tanto, el texto irá a tu historial."
+msgstr "Sin el permiso “Anulación de las protecciones del sistema y las apps”, el texto irá a tu historial en vez de pegarse."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

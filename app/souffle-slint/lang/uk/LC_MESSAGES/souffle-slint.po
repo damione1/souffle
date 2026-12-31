@@ -2272,7 +2272,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Для автоматичного вставлення Soufflé потребує доступу в розділі «Дозвіл на обхід захисту системи та програм», який ще не надано. Текст натомість потраплятиме до історії."
+msgstr "Без доступу «Дозвіл на обхід захисту системи та програм» текст потрапить до історії й не буде вставлений."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
