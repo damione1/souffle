@@ -90,6 +90,18 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Copié. Appuyez sur ⌘V",
             body: "L'autorisation Accessibilité est nécessaire pour coller automatiquement. Votre dictée a été enregistrée dans l'historique.",
         },
+        paste_override_missing: Notice {
+            title: "Copié. Appuyez sur ⌘V",
+            body: "Soufflé doit être autorisé dans « Ignorer les protections du système et des apps » pour coller automatiquement.",
+        },
+        paste_override_missing_saved: Notice {
+            title: "Copié. Appuyez sur ⌘V",
+            body: "Soufflé doit être autorisé dans « Ignorer les protections du système et des apps » pour coller automatiquement. Votre dictée a été enregistrée dans l'historique.",
+        },
+        paste_unconfirmed: Notice {
+            title: "Collage peut-être bloqué",
+            body: "Si le texte n'est pas arrivé, appuyez sur ⌘V : il a été copié. Vérifiez ensuite Soufflé dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps.",
+        },
         paste_failed: Notice {
             title: "Collage échoué",
             body: "La dernière dictée n'a pas pu être collée automatiquement.",

@@ -90,6 +90,18 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Copied. Press ⌘V",
             body: "Accessibility permission is needed to paste automatically. Your dictation was saved to history.",
         },
+        paste_override_missing: Notice {
+            title: "Copied. Press ⌘V",
+            body: "Soufflé must be allowed in System & App Protection Override to paste automatically.",
+        },
+        paste_override_missing_saved: Notice {
+            title: "Copied. Press ⌘V",
+            body: "Soufflé must be allowed in System & App Protection Override to paste automatically. Your dictation was saved to history.",
+        },
+        paste_unconfirmed: Notice {
+            title: "Paste may be blocked",
+            body: "If the text did not arrive, press ⌘V: it was copied. Then check Soufflé in System Settings > Privacy & Security > System & App Protection Override.",
+        },
         paste_failed: Notice {
             title: "Paste failed",
             body: "The last dictation couldn't be pasted automatically.",

@@ -90,6 +90,18 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Gekopieerd. Druk op ⌘V",
             body: "Automatisch plakken vereist toestemming voor Toegankelijkheid. Je dictaat is in de geschiedenis bewaard.",
         },
+        paste_override_missing: Notice {
+            title: "Gekopieerd. Druk op ⌘V",
+            body: "Automatisch plakken vereist de toestemming “Opheffing systeem- en appbeveiliging”.",
+        },
+        paste_override_missing_saved: Notice {
+            title: "Gekopieerd. Druk op ⌘V",
+            body: "Automatisch plakken vereist de toestemming “Opheffing systeem- en appbeveiliging”. Je dictaat is in de geschiedenis bewaard.",
+        },
+        paste_unconfirmed: Notice {
+            title: "Plakken misschien geblokkeerd",
+            body: "Is de tekst niet aangekomen? Druk op ⌘V: hij is gekopieerd. Controleer daarna Soufflé via Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging.",
+        },
         paste_failed: Notice {
             title: "Plakken mislukt",
             body: "Het laatste dictaat kon niet automatisch worden geplakt.",

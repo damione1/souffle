@@ -1489,6 +1489,7 @@ fn an_alert_no_permission_solves_does_not_offer_the_check() {
     let window = main_window();
     slint::select_bundled_translation("fr").expect("bundled translation");
     for code in [
+        "PASTE_UNCONFIRMED",
         "PASTE_FAILED_COPIED",
         "PASTE_AND_COPY_FAILED",
         "MODEL_NOT_DOWNLOADED",
@@ -1524,8 +1525,8 @@ fn the_settings_button_opens_the_permissions_check() {
     assert!(window.get_settings_permissions_dialog_open());
 }
 
-// SOU-056: every paste failure banner follows the interface language and
-// names no Settings itinerary.
+// SOU-056: every paste failure banner follows the interface language. Only
+// the one that no permission check explains names the setting (SOU-447).
 #[test]
 fn paste_failure_banners_are_translated() {
     let window = main_window();
@@ -1542,6 +1543,10 @@ fn paste_failure_banners_are_translated() {
         (
             "PASTE_AND_COPY_FAILED",
             "Paste and copy failed. Recover the text below.",
+        ),
+        (
+            "PASTE_UNCONFIRMED",
+            "macOS may have blocked the paste. The text was copied to the clipboard: press ⌘V if it did not arrive. Then check Soufflé in System Settings > Privacy & Security > System & App Protection Override.",
         ),
     ] {
         window.set_transcription_status_message(code.into());

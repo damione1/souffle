@@ -1,7 +1,7 @@
 //! Install kit services and project Soufflé's catalogues and enums into kit options.
 use crate::{
-    AppLocale, CatalogChoices, MainWindow, MeetingExportFormat, MeetingExportMenu, PickerLabels,
-    SettingsOptionList, SettingsOptions, TranscriptionLabels,
+    AccessibilityText, AppLocale, CatalogChoices, MainWindow, MeetingExportFormat,
+    MeetingExportMenu, PickerLabels, SettingsOptionList, SettingsOptions, TranscriptionLabels,
 };
 use slint::{ComponentHandle, Model, ModelExt, SharedString, VecModel};
 use slint_kit::Choices;
@@ -49,6 +49,9 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
     slint::select_bundled_translation(souffle_lib::i18n::current().code())
         .expect("every interface language must be bundled");
     slint_kit::install(&window);
+    window
+        .global::<AccessibilityText>()
+        .set_protection_override(souffle_lib::platform::has_protection_override());
     refresh_calendar_today(&window);
 
     let weak = window.as_weak();
