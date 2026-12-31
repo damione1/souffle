@@ -1395,6 +1395,94 @@
           "p": "De zoekfunctie vindt de tekst op bestandsnaam en op inhoud, en het filter <em>Bestanden</em> toont alleen bestanden. De tekst zit in het archief dat je exporteert via Instellingen → Systeem → Gegevens. De MCP-server leest die niet."
         }
       ]
+    },
+    {
+      "id": "obsidian-needs",
+      "h": "Wat je nodig hebt",
+      "blocks": [
+        {
+          "p": "Obsidian 1.13 of nieuwer op een Mac, en Soufflé 0.24.0 of nieuwer in de map Apps. <a href=\"https://community.obsidian.md/plugins/souffle\">De pagina van de plug-in</a> in de catalogus van Obsidian heeft een knop om die te installeren."
+        },
+        {
+          "p": "Een import begint alleen als je de opdracht uitvoert."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-notes",
+      "h": "Wat er in een notitie staat",
+      "blocks": [
+        {
+          "p": "Elke afgeronde vergadering heeft één notitie, met de datum en de titel als naam. Daarin staan je vergadernotities, de samenvatting, besluiten, actiepunten en het transcript. De namen staan in de eigenschap <code>participants</code>, zodat je erop kunt filteren."
+        },
+        {
+          "p": "Schrijf buiten de secties waar je wilt en vink actiepunten af: een import bewaart beide. Als je een sectie bewerkt, laat de plug-in die zoals ze is en werkt die de andere nog steeds bij."
+        },
+        {
+          "p": "Gebruik je dezelfde vault op twee Macs, kies dan op elke Mac een andere map. Deze instelling blijft op elke Mac zelf."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-data",
+      "h": "Je gegevens",
+      "blocks": [
+        {
+          "p": "De plug-in doet geen netwerkverzoeken. Die leest je vergaderingen op je Mac, via <a href=\"/nl/docs/mcp-and-command-line/\">de MCP-server</a> in Soufflé, en vraagt nooit om je dictaten. Transcripten worden gewone notities: als je vault wordt gesynchroniseerd of gedeeld, gaan ze mee."
+        },
+        {
+          "p": "De plug-in is open source. <a href=\"https://github.com/damione1/obsidian-souffle#readme\">De README</a> (in het Engels) legt uit wat blijft, wat wordt bijgewerkt en welke beperkingen bekend zijn."
+        }
+      ]
+    },
+    {
+      "id": "herdr-needs",
+      "h": "Wat je nodig hebt",
+      "blocks": [
+        {
+          "p": "<a href=\"https://herdr.dev\">Herdr</a> voor macOS op Apple Silicon, en Soufflé 0.24.0 of nieuwer, geopend. De optie uit de eerste stap laat ook andere programma’s op je Mac, niet alleen Herdr, een dictaat starten. Zie <a href=\"/nl/docs/mcp-and-command-line/#cli\">de handleiding voor de opdrachtregel</a>."
+        },
+        {
+          "p": "De agent die de mod installeert, controleert eerst Soufflé. Wil je de mod zelf installeren, volg dan <a href=\"https://github.com/damione1/herdr-souffle#readme\">de README</a> (in het Engels)."
+        }
+      ]
+    },
+    {
+      "id": "herdr-shortcuts",
+      "h": "Voorgestelde sneltoetsen",
+      "blocks": [
+        {
+          "table": [
+            [
+              "<kbd>Cmd+Alt+S</kbd>",
+              "Dicteren aan de agent waar je bent. Druk nogmaals om te stoppen en te versturen."
+            ],
+            [
+              "<kbd>Cmd+Alt+1</kbd> tot <kbd>4</kbd>",
+              "Dicteren aan het gesprek met dat nummer, vanaf elke plek in Herdr."
+            ],
+            [
+              "<kbd>Cmd+Alt+Shift+S</kbd>",
+              "Annuleren. Er wordt niets verstuurd."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herdr-limits",
+      "h": "Voordat je spreekt",
+      "blocks": [
+        {
+          "p": "Het bericht wordt met Enter verstuurd zodra het klaar is: je leest het niet eerst na."
+        },
+        {
+          "p": "Als de agent is gestopt, is veranderd of op een antwoord wacht, blijft de tekst in de balk en beslis jij. Na annuleren blijven de woorden in de geschiedenis van Soufflé. Een dictaat stopt vanzelf na negen minuten."
+        },
+        {
+          "p": "De transcriptie gebeurt op je Mac. Daarna krijgt de agent de tekst en kan die naar de eigen AI-aanbieder sturen."
+        }
+      ]
     }
   ],
   "startHere": "Nieuw bij Soufflé?",
@@ -1405,7 +1493,11 @@
   "quickStart": "Begin hier",
   "nextSteps": "Volgende stappen",
   "updated": "Bijgewerkt",
-  "updatedDate": "29 december 2026",
+  "updatedDate": "31 december 2026",
   "readGuide": "Handleiding:",
-  "experimental": "Experimenteel"
+  "experimental": "Experimenteel",
+  "integrations": {
+    "title": "Integraties",
+    "intro": "Gebruik Soufflé met de apps die je al hebt."
+  }
 }

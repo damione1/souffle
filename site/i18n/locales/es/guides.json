@@ -89,6 +89,26 @@
       "Exporta una reunión si solo necesitas una transcripción, o exporta todos los datos si lo quieres todo. Conecta un cliente MCP solo cuando quieras darle acceso a tus transcripciones locales."
     ]
   },
+  "obsidian": {
+    "title": "Tus reuniones en Obsidian",
+    "description": "Guarda tus reuniones de Soufflé como notas de Obsidian: transcripción, resumen, decisiones y tareas. Vuelve a importar sin perder lo que escribiste.",
+    "intro": "El plugin Souffle convierte cada reunión terminada en una nota de tu bóveda. Repite la importación cuando quieras: las notas se actualizan sin duplicados y lo que escribiste se queda.",
+    "steps": [
+      "En Obsidian, instala el plugin de la comunidad llamado Souffle, sin acento, y actívalo.",
+      "Abre la paleta de comandos, ejecuta “Souffle: Import meetings” y elige una carpeta para las notas.",
+      "Ejecuta el comando de nuevo cuando quieras las reuniones nuevas y los cambios."
+    ]
+  },
+  "herdr": {
+    "title": "Dictar a tus agentes en Herdr",
+    "description": "Habla con tus agentes de IA en Herdr gracias a Soufflé. Elige un agente, pulsa una tecla y habla: la transcripción se hace en tu Mac.",
+    "intro": "Soufflé for Herdr añade una barra de dictado a Herdr. Haz clic en un agente, pulsa una tecla y habla. El texto va a ese agente, aunque cambies de pestaña mientras hablas.",
+    "steps": [
+      "En Soufflé, activa “Permitir que otros programas inicien un dictado” en Ajustes → Sistema → Línea de comandos. La opción está desactivada de forma predeterminada.",
+      "Pide a un agente en Herdr que instale el mod desde github.com/damione1/herdr-souffle y elige tus atajos.",
+      "Haz clic en un agente, pulsa tu atajo, espera el punto rojo y habla. Púlsalo de nuevo para enviar."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Servidor MCP local y línea de comandos",
     "description": "Deja que Claude Desktop, Claude Code u otro cliente MCP busque en tus reuniones y dictados de Soufflé. Servidor local, de solo lectura y gratuito.",
