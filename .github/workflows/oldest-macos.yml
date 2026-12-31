@@ -6,6 +6,9 @@ name: Oldest macOS
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - tmp/SOU-448-pr2-final
 
 permissions:
   contents: read
