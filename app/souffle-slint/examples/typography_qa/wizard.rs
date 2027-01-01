@@ -306,6 +306,7 @@ pub(super) fn interactive(window: &MainWindow) -> Interactive {
         after(700, move || set(&rows, AccessState::Granted, false));
     });
     window.on_onboarding_hint_action_requested(|kind| println!("would open Settings for {kind:?}"));
+    window.on_onboarding_permission_help_requested(|| println!("would open the permission guide"));
 
     let weak = window.as_weak();
     window.on_onboarding_repair_requested(move || {

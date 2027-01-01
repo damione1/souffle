@@ -89,6 +89,28 @@
       "Exporte uma reunião para obter uma única transcrição ou use a exportação completa para levar tudo. Conecte um cliente MCP só quando quiser dar a ele acesso às suas transcrições locais."
     ]
   },
+  "macos-permissions": {
+    "title": "Permitir que o Soufflé cole no macOS 27.3",
+    "description": "Como deixar o Soufflé colar seu texto no macOS 27.3, tela por tela. Depois, o que o aviso do macOS significa e como conferir o que o Soufflé faz.",
+    "intro": "Desde o macOS 27.3, o macOS pede sua permissão antes que o Soufflé possa colar o texto por você. Veja como dar essa permissão, em cinco passos.",
+    "stepsTitle": "O que fazer",
+    "before": "O aviso preocupa você? Leia antes <a href=\"#macos-why\">por que o macOS mostra esse aviso</a>, <a href=\"#macos-reads\">o que o Soufflé lê</a> e <a href=\"#macos-checks\">como conferir</a>.",
+    "steps": [
+      "Abra Ajustes do Sistema > Privacidade e Segurança > <strong>Ignorar Proteção do Sistema e dos Apps</strong>.",
+      "Clique em <strong>+</strong> e depois em <strong>Soufflé</strong>. Se ele não aparecer, clique em <strong>Escolher App…</strong> e selecione o Soufflé na pasta Aplicativos.",
+      "Clique em <strong>Ignorar Proteções do Sistema</strong>, à esquerda. O botão azul só dá um acesso limitado.",
+      "O macOS mostra cinco avisos. Clique em <strong>OK</strong> em cada linha e depois em <strong>Permitir Anulação da Proteção do Sistema e dos Apps</strong>, na parte de baixo.",
+      "Encerre o Soufflé e abra-o de novo. Confira se <strong>Colar automaticamente após o ditado</strong> está ativado em Ajustes → Interface. Dite uma frase: o texto aparece sozinho no seu app."
+    ],
+    "shotAlts": [
+      "",
+      "O menu do botão +, com o Soufflé entre as solicitações recentes.",
+      "A janela do macOS com três botões: ignorar as proteções à esquerda, cancelar e escolher apps à direita.",
+      "O aviso do macOS, com um botão OK em cada uma das cinco linhas.",
+      ""
+    ],
+    "after": "As imagens vêm de um Mac em inglês e de uma versão de teste, “Soufflé Nightly”. As fotos e a lista de apps foram removidas da última imagem."
+  },
   "obsidian": {
     "title": "Suas reuniões no Obsidian",
     "description": "Guarde suas reuniões do Soufflé como notas do Obsidian: transcrição, resumo, decisões e tarefas. Importe de novo sem perder o que escreveu.",

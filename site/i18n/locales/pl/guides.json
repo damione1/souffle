@@ -89,6 +89,28 @@
       "Wyeksportuj spotkanie, jeśli potrzebujesz jednej transkrypcji, albo całe archiwum. Klienta MCP podłącz tylko wtedy, gdy ma mieć dostęp do Twoich lokalnych transkrypcji."
     ]
   },
+  "macos-permissions": {
+    "title": "Jak pozwolić Soufflé wklejać tekst w macOS 27.3",
+    "description": "Jak pozwolić Soufflé wklejać tekst w macOS 27.3, ekran po ekranie. A potem: co oznacza ostrzeżenie macOS i jak sprawdzić, co robi Soufflé.",
+    "intro": "Od wersji 27.3 macOS prosi o Twoją zgodę, zanim Soufflé będzie mógł wkleić tekst za Ciebie. Oto jak ją dać w pięciu krokach.",
+    "stepsTitle": "Co zrobić",
+    "before": "Ostrzeżenie Cię niepokoi? Przeczytaj najpierw, <a href=\"#macos-why\">dlaczego macOS je pokazuje</a>, <a href=\"#macos-reads\">co odczytuje Soufflé</a> i <a href=\"#macos-checks\">jak to sprawdzić</a>.",
+    "steps": [
+      "Otwórz panel Ustawienia systemowe > Prywatność i ochrona > <strong>Obejście ochrony systemowej i aplikacji</strong>.",
+      "Kliknij <strong>+</strong>, a potem <strong>Soufflé</strong>. Jeśli nie ma go na liście, kliknij <strong>Wybierz aplikację…</strong> i wskaż Soufflé w folderze Aplikacje.",
+      "Kliknij przycisk <strong>Obejście ochrony systemowej</strong> po lewej stronie. Niebieski przycisk daje tylko ograniczony dostęp.",
+      "macOS pokazuje pięć ostrzeżeń. Kliknij <strong>OK</strong> w każdym wierszu, a potem przycisk <strong>Pozwól na obchodzenie ochrony systemowej i aplikacji</strong> na dole.",
+      "Zamknij Soufflé i otwórz go ponownie. Sprawdź, czy opcja <strong>Automatyczne wklejanie po dyktowaniu</strong> jest włączona w sekcji Ustawienia → Interfejs. Podyktuj zdanie: tekst sam pojawi się w Twojej aplikacji."
+    ],
+    "shotAlts": [
+      "",
+      "Menu przycisku + z Soufflé wśród ostatnich próśb.",
+      "Okno macOS z trzema przyciskami: obejście ochrony po lewej, anulowanie i wybór aplikacji po prawej.",
+      "Ostrzeżenie macOS z przyciskiem OK w każdym z pięciu wierszy.",
+      ""
+    ],
+    "after": "Obrazy pochodzą z Maca z angielskim systemem i z wersji testowej „Soufflé Nightly”. Z ostatniego obrazu usunięto zdjęcia i listę aplikacji."
+  },
   "obsidian": {
     "title": "Transkrypcje spotkań w Obsidianie",
     "description": "Zapisuj spotkania z Soufflé jako notatki w Obsidianie: transkrypcja, podsumowanie, decyzje i zadania. To, co napiszesz, zostaje.",

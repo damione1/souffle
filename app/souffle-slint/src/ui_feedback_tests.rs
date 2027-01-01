@@ -656,6 +656,51 @@ fn the_permissions_step_needs_no_scrolling_in_an_860px_window() {
     });
 }
 
+/// The guide exists for the permission of macOS 27.3. Settings always offer it
+/// there, since an access limited to some apps reads as granted.
+#[test]
+fn the_permission_guide_is_offered_on_macos_27_3_only() {
+    use crate::{AccessState, OnboardingStep, PermissionKind, PermissionRow};
+    for protection_override in [false, true] {
+        let window = main_window_naming(protection_override);
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(WIDTH, 860));
+        window.set_onboarding_step_count(4);
+        window.set_onboarding_step(OnboardingStep::Permissions);
+        let opened = std::rc::Rc::new(std::cell::Cell::new(0));
+        window.on_onboarding_permission_help_requested({
+            let opened = opened.clone();
+            move || opened.set(opened.get() + 1)
+        });
+        for state in [AccessState::Denied, AccessState::Granted] {
+            window.set_onboarding_permission_rows(slint::ModelRc::new(slint::VecModel::from(
+                vec![PermissionRow {
+                    kind: PermissionKind::Accessibility,
+                    state,
+                    busy: false,
+                }],
+            )));
+            for (wizard, id) in [
+                (true, "PermissionsStep::hint-action"),
+                (false, "PermissionsStep::compact-help"),
+            ] {
+                window.set_onboarding_open(wizard);
+                window.set_settings_permissions_dialog_open(!wizard);
+                settle();
+                let link = ElementHandle::find_by_element_id(&window, id).next();
+                let offered = protection_override && (!wizard || state == AccessState::Denied);
+                assert_eq!(link.is_some(), offered, "{id}, {state:?}");
+                if let Some(link) = link {
+                    let before = opened.get();
+                    link.invoke_accessible_default_action();
+                    assert_eq!(opened.get(), before + 1, "{id}");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
     use crate::{OnboardingStep, ShortcutNotice};

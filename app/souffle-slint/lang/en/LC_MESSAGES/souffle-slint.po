@@ -3161,6 +3161,10 @@ msgstr "Accessibility"
 msgid "permissions.override.denied"
 msgstr "Access denied? Open System Settings > Privacy & Security > System & App Protection Override."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "See the steps"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Calendar"

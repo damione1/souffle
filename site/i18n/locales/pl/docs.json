@@ -81,7 +81,7 @@
           "p": "Odmowa wyłącza tylko funkcję, która wymaga danego uprawnienia. Bez uprawnienia Dźwięk systemowy spotkanie nadal nagrywa Twój mikrofon, a transkrypcja ma oznaczenie <em>Tylko mikrofon</em>. Bez uprawnienia Dostępność podyktowany tekst trafia do schowka, zamiast się wkleić, a skrót z jednym klawiszem nie działa. Klasyczne skróty z klawiszem modyfikującym działają nadal."
         },
         {
-          "p": "Od macOS 27.3 uprawnienie Dostępność dla aplikacji takiej jak Soufflé nosi w Ustawieniach systemowych nazwę <strong>Obejście ochrony systemowej i aplikacji</strong>. Jeśli macOS zgłosi, że blokuje wklejanie, tekst pozostaje też w schowku, a powiadomienie podpowiada, które ustawienie sprawdzić."
+          "p": "Od macOS 27.3 uprawnienie Dostępność dla aplikacji takiej jak Soufflé nosi w Ustawieniach systemowych nazwę <strong>Obejście ochrony systemowej i aplikacji</strong>. Jeśli macOS zgłosi, że blokuje wklejanie, tekst pozostaje też w schowku, a powiadomienie podpowiada, które ustawienie sprawdzić. <a href=\"/pl/docs/macos-permissions/\">Zobacz krok po kroku, jak na to pozwolić</a>."
         }
       ]
     },
@@ -438,7 +438,7 @@
         {
           "table": [
             [
-              "huggingface.co",
+              "huggingface.co, hf.co",
               "Pobiera wybrany model mowy przy pierwszym użyciu. To żądanie nie zawiera dźwięku ani transkrypcji. Po zainstalowaniu modelu transkrypcja działa offline."
             ],
             [
@@ -446,7 +446,7 @@
               "Przy uruchomieniu, mniej więcej raz dziennie i po każdym kliknięciu <em>Sprawdź uaktualnienia</em> pyta, czy jest nowsza wersja, i pobiera informacje o wersji do okna Nowości. Wysyła tylko samo zapytanie: bez identyfikatora, konta i danych o użyciu. Automatyczne sprawdzanie wyłączysz w sekcji Ustawienia → System → O aplikacji."
             ],
             [
-              "github.com",
+              "github.com, githubusercontent.com",
               "Tylko po kliknięciu <em>Pobierz uaktualnienie</em>: pobiera podpisane uaktualnienie, które jest weryfikowane, zanim pojawi się przycisk <em>Zainstaluj i uruchom ponownie</em>."
             ],
             [
@@ -1480,6 +1480,202 @@
         },
         {
           "p": "Transkrypcja odbywa się na Twoim Macu. Potem agent otrzymuje tekst i może go wysłać do własnego dostawcy AI."
+        }
+      ]
+    },
+    {
+      "id": "macos-choices",
+      "h": "Wolisz dać mniejszy dostęp?",
+      "blocks": [
+        {
+          "p": "Możesz odmówić i dalej dyktować. Oto co działa przy każdym wyborze."
+        },
+        {
+          "table": [
+            [
+              "<strong>Brak dostępu</strong>",
+              "Dyktowanie działa. Soufflé kopiuje tekst, a Ty wklejasz go skrótem ⌘V."
+            ],
+            [
+              "<strong>Wybierz aplikacje</strong>",
+              "Soufflé może pisać w dodanych przez Ciebie aplikacjach, gdy wybierzesz metodę wklejania <strong>Pole docelowe</strong> (Ustawienia → Interfejs → Zaawansowane). Sprawdzone w aplikacjach TextEdit i Notatki. Inne aplikacje mogą odmówić. Skrót z jednym klawiszem nie działa."
+            ],
+            [
+              "<strong>Obejście ochrony systemowej</strong>",
+              "To pełny dostęp. Działa i automatyczne wklejanie, i dyktowanie jednym klawiszem."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Aby zmienić lub odebrać dostęp:</strong> w tym samym ustawieniu zaznacz Soufflé i kliknij <strong>−</strong>. Potem możesz dodać go ponownie i wybrać inaczej."
+        }
+      ]
+    },
+    {
+      "id": "macos-why",
+      "h": "Dlaczego macOS pokazuje to ostrzeżenie",
+      "blocks": [
+        {
+          "p": "macOS informuje, że nie będzie mógł chronić Twoich danych przed Soufflé, i być może pokazuje przy tym Twoje własne zdjęcia. To niepokoi i tak ma być. Ekran opisuje, na co taki dostęp pozwoliłby aplikacji. Nie mówi, że Soufflé to zrobił."
+        },
+        {
+          "p": "<strong>To macOS wyświetla Twoje zdjęcia</strong> na tym ekranie. Soufflé ich nie otworzył."
+        },
+        {
+          "p": "Aby pisać w innej aplikacji, program potrzebuje Twojej zgody. Dawniej to ustawienie nosiło nazwę <strong>Dostępność</strong>. Od macOS 27.3 ta nazwa jest zarezerwowana dla narzędzi wspomagających, a inne aplikacje, w tym Soufflé, mają własne ustawienie."
+        },
+        {
+          "p": "Apple wyjaśnia, że chce, aby każdy rozumiał, co umożliwia tak szeroki dostęp. Jeśli Soufflé miał Twoją zgodę przed uaktualnieniem, pozostaje ona ważna. <a href=\"https://support.apple.com/149699\">Przeczytaj stronę Apple</a>"
+        }
+      ]
+    },
+    {
+      "id": "macos-claims",
+      "h": "Co mówi macOS, a co robi Soufflé",
+      "blocks": [
+        {
+          "p": "Każdy wiersz podaje najpierw, co według macOS aplikacja mogłaby zrobić, a potem, do czego ten dostęp służy w Soufflé."
+        },
+        {
+          "table": [
+            [
+              "Odczytywanie, zmienianie, usuwanie i eksportowanie wszystkich danych",
+              "Do wpisywania podyktowanego tekstu tam, gdzie jest kursor. Żadna funkcja Soufflé nie przegląda Twoich wiadomości ani e-maili."
+            ],
+            [
+              "Wyświetlanie ukrytych i ostatnio usuniętych zdjęć",
+              "Do niczego. Żadna funkcja Soufflé nie korzysta z Twoich zdjęć."
+            ],
+            [
+              "Wyświetlanie historii i przeglądanie witryn w Twoim imieniu",
+              "Do niczego. Żadna funkcja Soufflé nie korzysta z Twojej historii."
+            ],
+            [
+              "Sterowanie Makiem, aplikacjami i ustawieniami",
+              "Do wysyłania ⌘V, wpisywania tekstu lub wstawiania go w aktywnym polu."
+            ],
+            [
+              "Odczytywanie i monitorowanie wszystkiego",
+              "Do odczytywania Twoich poprawek i wykrywania klawisza dyktowania. Szczegóły są tuż poniżej."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-reads",
+      "h": "Co odczytuje Soufflé",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Pole, w którym właśnie wkleił tekst",
+              "Przez około minutę Soufflé ponownie odczytuje całe to pole, także tekst, który już tam był, aby uczyć się na Twoich poprawkach. W edytorze tekstu może to być cały dokument. Zachowywane są tylko poprawione słowa, a zobaczysz je w swoim słowniku. <strong>Ta funkcja jest domyślnie włączona.</strong> Aby ją wyłączyć: Ustawienia → Transkrypcja → Nauka na podstawie poprawek."
+            ],
+            [
+              "Hasła",
+              "Soufflé pomija pola, które aplikacja oznacza jako hasła. Jeśli aplikacja nie oznaczy takiego pola, Soufflé nie może o tym wiedzieć."
+            ],
+            [
+              "Twój schowek",
+              "Aby wkleić tekst przez ⌘V, Soufflé odkłada zawartość schowka na bok, a potem ją przywraca. Jeśli wklejanie nie jest dozwolone, podyktowany tekst zostaje w schowku, aby można było go wkleić. Wstawka głosowa też może wstawić zawartość schowka, jeśli tak ją ustawisz."
+            ],
+            [
+              "Naciśnięcia klawiszy",
+              "Tylko jeśli jeden z Twoich skrótów to pojedynczy klawisz. Wtedy każde naciśnięcie przechodzi przez Soufflé. Aplikacja porównuje klawisz z wybranym przez Ciebie, a pozostałe przepuszcza i ich nie zapisuje."
+            ],
+            [
+              "Nazwa aplikacji na pierwszym planie",
+              "Aby wiedzieć, gdzie pisać."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-risk",
+      "h": "Ryzyko, które pozostaje",
+      "blocks": [
+        {
+          "p": "Żadna aplikacja z pełnym dostępem nie jest wolna od ryzyka i Soufflé też nie: błąd w aplikacji mógłby mieć poważne skutki. Dlatego kod jest publiczny i dlatego możesz dać mniejszy dostęp albo żaden."
+        }
+      ]
+    },
+    {
+      "id": "macos-checks",
+      "h": "Sprawdź to samodzielnie",
+      "blocks": [
+        {
+          "p": "<strong>1. Bez Internetu (2 minuty)</strong><br>Po pobraniu modelu wyłącz Wi-Fi i podyktuj zdanie. Zostanie zapisane jako tekst: rozpoznawanie odbywa się na Twoim Macu."
+        },
+        {
+          "p": "<strong>2. Bez dostępu (2 minuty)</strong><br>Odmów dostępu i podyktuj coś w aplikacji TextEdit. Wklej tekst skrótem ⌘V. Potem dodaj tylko TextEdit, wybierz opcję <strong>Pole docelowe</strong> i spróbuj ponownie: Soufflé pisze w TextEdit, a nie w aplikacjach, których nie ma na liście."
+        },
+        {
+          "p": "<strong>3. Zobacz, z czym łączy się Soufflé</strong><br>Zapora sieciowa, taka jak LuLu (bezpłatna) lub Little Snitch, pokazuje każde połączenie. Oto połączenia przewidziane w Soufflé:"
+        },
+        {
+          "table": [
+            [
+              "GitHub",
+              "Do uaktualnień: <code>github.com</code>, <code>api.github.com</code>, <code>githubusercontent.com</code>."
+            ],
+            [
+              "Hugging Face",
+              "Do pobrania modelu: <code>huggingface.co</code>, <code>hf.co</code>."
+            ],
+            [
+              "Twój serwer Ollama",
+              "Opcjonalne narzędzie AI, jeśli z niego korzystasz. Jeśli działa na innym komputerze, otrzymuje tekst do przetworzenia."
+            ]
+          ]
+        },
+        {
+          "p": "Zapora pokazuje, z czym łączy się aplikacja, a nie co wysyła. <a href=\"/pl/docs/privacy-and-data/#privacy\">Zobacz szczegóły połączeń</a>"
+        },
+        {
+          "p": "<strong>4. Sprawdź swoją kopię (Terminal)</strong>"
+        },
+        {
+          "code": "codesign --verify --deep --strict /Applications/Soufflé.app\ncodesign -dv --verbose=2 /Applications/Soufflé.app"
+        },
+        {
+          "p": "Pierwsze polecenie nie powinno nic wyświetlić: aplikacja nie została zmieniona od czasu podpisania. Drugie powinno pokazać <code>TeamIdentifier=X6H966RSDB</code>, nasz identyfikator w Apple. To nie dowodzi, że aplikacja pochodzi dokładnie z publicznego kodu. Aby mieć co do tego pewność, <a href=\"/pl/docs/contributing/\">zbuduj ją samodzielnie</a>."
+        },
+        {
+          "p": "<strong>5. Przeczytaj kod lub poproś o to kogoś</strong><br>Kod jest publiczny, na licencji GPLv3. Na początek, w bieżącej wersji:"
+        },
+        {
+          "table": [
+            [
+              "Pisanie w innych aplikacjach",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/clipboard.rs\">clipboard.rs</a>"
+            ],
+            [
+              "Odczytywanie pola i hasła",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/ax_text.rs\">ax_text.rs</a>"
+            ],
+            [
+              "Śledzenie poprawek",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/edit_tracking.rs\">edit_tracking.rs</a>"
+            ],
+            [
+              "Pojedynczy klawisz",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/modifier_shortcut.rs\">modifier_shortcut.rs</a>"
+            ]
+          ]
+        },
+        {
+          "p": "Nie czytasz kodu? Zapytaj kogoś, komu ufasz. Asystent AI też może pomóc, ale jego odpowiedź nie jest dowodem."
+        }
+      ]
+    },
+    {
+      "id": "macos-question",
+      "h": "Masz pytanie?",
+      "blocks": [
+        {
+          "p": "<a href=\"/pl/contact/\">Napisz do nas</a>. Jeśli ta strona nie zgadza się z tym, co widzisz, daj nam znać."
         }
       ]
     }

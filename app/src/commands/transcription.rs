@@ -1247,9 +1247,9 @@ mod tests {
             (UiLocale::It, "Ignora protezioni di sistema e app"),
             (UiLocale::Nl, "Opheffing systeem- en appbeveiliging"),
             (UiLocale::Pl, "Obejście ochrony systemowej i aplikacji"),
-            (UiLocale::PtBr, "Ignorar a Proteção do Sistema e dos Apps"),
+            (UiLocale::PtBr, "Ignorar Proteção do Sistema e dos Apps"),
             (UiLocale::Ru, "Обход защиты системы и приложений"),
-            (UiLocale::Uk, "Дозвіл на обхід захисту системи та програм"),
+            (UiLocale::Uk, "Обхід захисту системи та програм"),
         ] {
             let strings = &locale.strings().notifications;
             let shown = |error, saved| paste_failure_notice(strings, error, saved, true);
