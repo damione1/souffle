@@ -1570,7 +1570,7 @@
           "table": [
             [
               "Il campo in cui ha appena incollato",
-              "Per circa un minuto Soufflé rilegge tutto quel campo, compreso il testo che c'era già, per imparare dalle tue correzioni. In un programma di videoscrittura può essere l'intero documento. Vengono conservate solo le parole che hai corretto, e le vedi nel tuo dizionario. <strong>Questa funzione è attiva per impostazione predefinita.</strong> Per disattivarla: Impostazioni → Trascrizione → Impara dalle correzioni."
+              "Per circa un minuto Soufflé rilegge tutto quel campo, compreso il testo che c'era già, per imparare dalle tue correzioni. In un programma di videoscrittura può essere l'intero documento. Vengono conservate solo la parola e la sua correzione. Compaiono nel tuo dizionario quando fai la stessa correzione in una seconda dettatura. <strong>Questa funzione è attiva per impostazione predefinita.</strong> Per disattivarla: Impostazioni → Trascrizione → Impara dalle correzioni."
             ],
             [
               "Le password",

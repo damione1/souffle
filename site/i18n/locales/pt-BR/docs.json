@@ -1570,7 +1570,7 @@
           "table": [
             [
               "O campo em que ele acabou de colar",
-              "Por cerca de um minuto, o Soufflé relê esse campo inteiro, inclusive o texto que já estava lá, para aprender com suas correções. Em um processador de texto, pode ser o documento todo. Só as palavras corrigidas são guardadas, e você as vê no seu dicionário. <strong>Este recurso já vem ativado.</strong> Para desativá-lo: Ajustes → Transcrição → Aprender com correções."
+              "Por cerca de um minuto, o Soufflé relê esse campo inteiro, inclusive o texto que já estava lá, para aprender com suas correções. Em um processador de texto, pode ser o documento todo. Só a palavra e a correção são guardadas. Elas aparecem no seu dicionário quando você faz a mesma correção em um segundo ditado. <strong>Este recurso já vem ativado.</strong> Para desativá-lo: Ajustes → Transcrição → Aprender com correções."
             ],
             [
               "Senhas",

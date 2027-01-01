@@ -1570,7 +1570,7 @@
           "table": [
             [
               "Das Feld, in das Soufflé gerade Text eingesetzt hat",
-              "Etwa eine Minute lang liest Soufflé dieses ganze Feld erneut, auch den Text, der schon dort stand, um aus deinen Korrekturen zu lernen. In einer Textverarbeitung kann das das ganze Dokument sein. Behalten werden nur die korrigierten Wörter, und du siehst sie in deinem Wörterbuch. <strong>Diese Funktion ist standardmäßig aktiviert.</strong> So schaltest du sie aus: Einstellungen → Transkription → Aus Korrekturen lernen."
+              "Etwa eine Minute lang liest Soufflé dieses ganze Feld erneut, auch den Text, der schon dort stand, um aus deinen Korrekturen zu lernen. In einer Textverarbeitung kann das das ganze Dokument sein. Behalten werden nur das Wort und seine Korrektur. Sie erscheinen in deinem Wörterbuch, sobald du dieselbe Korrektur in einem zweiten Diktat machst. <strong>Diese Funktion ist standardmäßig aktiviert.</strong> So schaltest du sie aus: Einstellungen → Transkription → Aus Korrekturen lernen."
             ],
             [
               "Passwörter",

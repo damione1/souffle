@@ -1570,7 +1570,7 @@
           "table": [
             [
               "Pole, w którym właśnie wkleił tekst",
-              "Przez około minutę Soufflé ponownie odczytuje całe to pole, także tekst, który już tam był, aby uczyć się na Twoich poprawkach. W edytorze tekstu może to być cały dokument. Zachowywane są tylko poprawione słowa, a zobaczysz je w swoim słowniku. <strong>Ta funkcja jest domyślnie włączona.</strong> Aby ją wyłączyć: Ustawienia → Transkrypcja → Nauka na podstawie poprawek."
+              "Przez około minutę Soufflé ponownie odczytuje całe to pole, także tekst, który już tam był, aby uczyć się na Twoich poprawkach. W edytorze tekstu może to być cały dokument. Zachowywane są tylko słowo i jego poprawka. Pojawią się w Twoim słowniku, gdy wprowadzisz tę samą poprawkę w drugim dyktowaniu. <strong>Ta funkcja jest domyślnie włączona.</strong> Aby ją wyłączyć: Ustawienia → Transkrypcja → Nauka na podstawie poprawek."
             ],
             [
               "Hasła",
