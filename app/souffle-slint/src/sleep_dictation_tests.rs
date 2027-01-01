@@ -308,11 +308,14 @@ impl Dictation {
 
 /// SOU-447: a text that may be in place already must not hold up what comes next.
 #[test]
-fn a_paste_macos_may_have_blocked_leaves_home_free() {
-    use souffle_lib::clipboard::{ACCESSIBILITY_STALE_ERROR, PASTE_UNCONFIRMED_ERROR};
+fn a_paste_in_doubt_leaves_home_free() {
+    use souffle_lib::clipboard::{
+        ACCESSIBILITY_STALE_ERROR, PASTE_NO_WINDOW_ERROR, PASTE_UNCONFIRMED_ERROR,
+    };
     alone(|| {
         for (error, status, offered) in [
             (PASTE_UNCONFIRMED_ERROR, "PASTE_UNCONFIRMED", ""),
+            (PASTE_NO_WINDOW_ERROR, "PASTE_NO_WINDOW", ""),
             (
                 ACCESSIBILITY_STALE_ERROR,
                 "PASTE_ACCESSIBILITY_MISSING",

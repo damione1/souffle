@@ -3239,6 +3239,7 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
 const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
 /// No permission check behind this one: it would say that all is well.
 const PASTE_UNCONFIRMED: &str = "PASTE_UNCONFIRMED";
+const PASTE_NO_WINDOW: &str = "PASTE_NO_WINDOW";
 /// Status codes `idle_view.slint` translates for any other paste failure.
 const PASTE_FAILED_COPIED: &str = "PASTE_FAILED_COPIED";
 const PASTE_AND_COPY_FAILED: &str = "PASTE_AND_COPY_FAILED";
@@ -3262,8 +3263,9 @@ impl From<String> for DictationFinalizeError {
 }
 
 /// When Accessibility is the cause the clipboard layer has already copied
-/// the text, and the banner offers the repair. A paste macOS may have blocked
-/// left its text there too. Any other paste failure still needs the copy here.
+/// the text, and the banner offers the repair. A paste macOS may have blocked,
+/// or sent to an app without a window, left its text there too. Any other paste
+/// failure still needs the copy here.
 fn paste_failure(
     paste_error: String,
     copy: impl FnOnce() -> Result<(), String>,
@@ -3272,6 +3274,8 @@ fn paste_failure(
         PASTE_ACCESSIBILITY_MISSING.to_string()
     } else if paste_error == souffle_lib::clipboard::PASTE_UNCONFIRMED_ERROR {
         PASTE_UNCONFIRMED.to_string()
+    } else if paste_error == souffle_lib::clipboard::PASTE_NO_WINDOW_ERROR {
+        PASTE_NO_WINDOW.to_string()
     } else {
         tracing::error!("Dictation paste failed: {}", log_safe(&paste_error));
         match copy() {
@@ -5397,7 +5401,8 @@ fn wire_callbacks(
                             );
                             // It may have arrived, and the text is on the
                             // clipboard and in the history.
-                            let undelivered = e.status != PASTE_UNCONFIRMED;
+                            let undelivered =
+                                ![PASTE_UNCONFIRMED, PASTE_NO_WINDOW].contains(&e.status.as_str());
                             window.set_transcription_status_message(e.status.into());
                             undelivered
                         }
@@ -11129,9 +11134,11 @@ mod live_system_audio_tests {
 mod paste_failure_tests {
     use super::{
         DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, PASTE_AND_COPY_FAILED,
-        PASTE_FAILED_COPIED, PASTE_UNCONFIRMED, paste_failure,
+        PASTE_FAILED_COPIED, PASTE_NO_WINDOW, PASTE_UNCONFIRMED, paste_failure,
     };
-    use souffle_lib::clipboard::{ACCESSIBILITY_STALE_ERROR, PASTE_UNCONFIRMED_ERROR};
+    use souffle_lib::clipboard::{
+        ACCESSIBILITY_STALE_ERROR, PASTE_NO_WINDOW_ERROR, PASTE_UNCONFIRMED_ERROR,
+    };
 
     // SOU-329: the cause survives to the banner (which then offers the
     // repair) and to the notification, and the text is not copied twice.
@@ -11151,17 +11158,22 @@ mod paste_failure_tests {
 
     // SOU-447 AC4
     #[test]
-    fn a_paste_macos_may_have_blocked_notifies_without_a_second_copy() {
-        let failure = paste_failure(PASTE_UNCONFIRMED_ERROR.to_string(), || {
-            panic!("the clipboard layer already copied the text")
-        });
-        assert_eq!(
-            failure,
-            DictationFinalizeError {
-                status: PASTE_UNCONFIRMED.to_string(),
-                paste_error: Some(PASTE_UNCONFIRMED_ERROR.to_string()),
-            }
-        );
+    fn a_paste_in_doubt_notifies_without_a_second_copy() {
+        for (error, status) in [
+            (PASTE_UNCONFIRMED_ERROR, PASTE_UNCONFIRMED),
+            (PASTE_NO_WINDOW_ERROR, PASTE_NO_WINDOW),
+        ] {
+            let failure = paste_failure(error.to_string(), || {
+                panic!("the clipboard layer already copied the text")
+            });
+            assert_eq!(
+                failure,
+                DictationFinalizeError {
+                    status: status.to_string(),
+                    paste_error: Some(error.to_string()),
+                }
+            );
+        }
     }
 
     #[test]

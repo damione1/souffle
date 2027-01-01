@@ -685,6 +685,10 @@ msgstr "Save alias"
 msgid "dictionary.alias.save"
 msgstr "Save"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "The active app had no window on screen, so the text may not have arrived. It was copied to the clipboard: click where it goes, then press ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "macOS may have blocked the paste. The text was copied to the clipboard: press ⌘V if it did not arrive. Then check Soufflé in System Settings > Privacy & Security > System & App Protection Override."

@@ -102,6 +102,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Plakken misschien geblokkeerd",
             body: "Is de tekst niet aangekomen? Druk op ⌘V: hij is gekopieerd. Controleer daarna Soufflé via Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging.",
         },
+        paste_no_window: Notice {
+            title: "Tekst misschien niet aangekomen",
+            body: "De actieve app heeft geen venster op het scherm. Klik waar de tekst moet komen en druk op ⌘V: hij is gekopieerd.",
+        },
         paste_failed: Notice {
             title: "Plakken mislukt",
             body: "Het laatste dictaat kon niet automatisch worden geplakt.",

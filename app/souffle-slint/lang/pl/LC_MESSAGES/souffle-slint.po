@@ -659,6 +659,10 @@ msgstr "Zapisz alias"
 msgid "dictionary.alias.save"
 msgstr "Zapisz"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "Aktywna aplikacja nie miała okna na ekranie, więc tekst mógł nie dotrzeć. Skopiowano go do schowka: kliknij miejsce, w którym ma być, i naciśnij ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "macOS mógł zablokować wklejanie. Tekst skopiowano do schowka: jeśli nie dotarł, naciśnij ⌘V. Potem sprawdź Soufflé w panelu Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji."
