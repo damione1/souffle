@@ -8,7 +8,8 @@ security find-identity -v -p codesigning | rg --fixed-strings "$identity" >/dev/
     echo "Developer ID signing identity missing; set APPLE_SIGNING_IDENTITY." >&2
     exit 1
 }
-export MACOSX_DEPLOYMENT_TARGET=13.0
+minimum_macos=$(sed -n 's/^MACOSX_DEPLOYMENT_TARGET = "\(.*\)"$/\1/p' .cargo/config.toml)
+[ -n "$minimum_macos" ] || exit 1
 export SOU277_COMMIT=$(git rev-parse HEAD)
 cargo build --manifest-path app/Cargo.toml -p souffle-aec-probe
 # Resolve Cargo's configured target directory, including caller's shared cache.
@@ -17,7 +18,7 @@ target=$(cargo metadata --manifest-path app/Cargo.toml --no-deps --format-versio
 bundle="$root/app/target/aec-probe/Souffle AEC Probe.app"
 mkdir -p "$bundle/Contents/MacOS"
 cp "$target/debug/souffle-aec-probe" "$bundle/Contents/MacOS/souffle-aec-probe"
-cat > "$bundle/Contents/Info.plist" <<'PLIST'
+cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -26,7 +27,7 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>souffle-aec-probe</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>LSMinimumSystemVersion</key><string>$minimum_macos</string>
 <key>NSMicrophoneUsageDescription</key><string>Record explicit SOU-277 development trials to compare microphone echo cancellation.</string>
 <key>NSAudioCaptureUsageDescription</key><string>Record reference system audio for explicit SOU-277 development trials.</string>
 </dict></plist>

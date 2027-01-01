@@ -206,7 +206,6 @@
     {"text": "History", "paths": ["docs.sections.54.blocks.1.table.2.0"], "reason": "A warning of macOS, in Apple's words."},
     {"text": "Settings", "paths": ["docs.sections.54.blocks.1.table.3.0"], "reason": "A warning of macOS, in Apple's words."},
     {"text": "System", "paths": ["copy.requirements.permSub"], "reason": "The macOS System Settings app."},
-    {"text": "Audio", "paths": ["docs.sections.1.blocks.0.table.2.1"], "reason": "Apple's Core Audio framework."},
     {"text": "Settings", "paths": ["docs.sections.18.blocks.3.p"], "reason": "The Settings window of Claude Desktop, which the copy quotes in English."}
   ],
   "demo": [

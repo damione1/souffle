@@ -184,20 +184,7 @@ mod macos {
                 });
                 let handler = &*block as *const block2::DynBlock<dyn Fn(Bool, *mut NSError)>
                     as *mut block2::DynBlock<dyn Fn(Bool, *mut NSError)>;
-                let macos14 = objc2_foundation::NSProcessInfo::processInfo()
-                    .isOperatingSystemAtLeastVersion(objc2_foundation::NSOperatingSystemVersion {
-                        majorVersion: 14,
-                        minorVersion: 0,
-                        patchVersion: 0,
-                    });
-                unsafe {
-                    if macos14 {
-                        store.requestFullAccessToEventsWithCompletion(handler);
-                    } else {
-                        #[allow(deprecated)] // the only API available on macOS 13
-                        store.requestAccessToEntityType_completion(EKEntityType::Event, handler);
-                    }
-                }
+                unsafe { store.requestFullAccessToEventsWithCompletion(handler) };
                 // EKEventStore is !Send, so it cannot travel with the wait on
                 // the blocking thread. Leaking it until process exit keeps the
                 // request alive for one permission prompt.

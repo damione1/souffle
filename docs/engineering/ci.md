@@ -119,8 +119,18 @@ Installed copies learn about a release from two files, written and checked by
   release needs, taken from the `Info.plist` of the app. On an older macOS the
   installed version stays, and Settings says why.
 - `latest.json` is read by 0.14.0 to 0.24.0. They replace the app without
-  looking at the macOS it needs, and macOS then refuses to open it. So the
-  release fails when `latest.json` names an app that needs more than macOS 13.
+  looking at the macOS it needs, and macOS then refuses to open it. So every
+  release carries the same one, `scripts/last-for-macos-13.json`: the
+  `latest.json` of the last version that opens on macOS 13. Old copies install
+  that version first, whenever they come back, and it reads `updates.json`.
+  Never delete its release.
+
+The release fails when `last-for-macos-13.json` is missing, or when it is not
+what that version was published with.
+
+The oldest macOS Soufflé runs on is `MACOSX_DEPLOYMENT_TARGET` in
+`.cargo/config.toml`. `scripts/check_bundle_minimum.py` stops the packaging when
+a program of the app needs a newer one.
 
 Update version-specific documentation after the release is public, then verify
 the production site and its versioned download links.

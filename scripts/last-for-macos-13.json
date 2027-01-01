@@ -1,0 +1,11 @@
+{
+  "version": "0.24.1",
+  "notes": "Merge pull request #561 from damione1/fix/silent-paste-loss\n\nfix(dictation): keep the text when the app in front has no window\n",
+  "pub_date": "2027-01-01T05:38:44Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIG1pbmlzaWduIHNlY3JldCBrZXkKUlVUN3hRRlVyemhMUzFiVDRQenRTcVl6WXp5TVdQTDZqbVlJQ2V5TTgrYVc0L0ZSWDNsU21iNFZ5OXJEWmU3aGlWT29PRGxVbENrMHV6bUJCTkx2Tkh5eHJjeWJCTjg2NlFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzgxOTIzCWZpbGU6U291ZmZsZS5hcHAudGFyLmd6CWhhc2hlZAo3V2U4emZyZ0JiTFcyVGp6Z2M4L0ZjVnJWTlRpcGxnc2MwWm16d254ek1yTEJ1MHZIWTZRN21EMHRhTWE5ZXlGcUVYaDdneGVjRzVzYnRwbUhJMmVEdz09Cg==",
+      "url": "https://github.com/damione1/souffle/releases/download/v0.24.1/Souffle.app.tar.gz"
+    }
+  }
+}

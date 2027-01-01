@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 oder neuer, um die andere Seite aufzunehmen. Davor wird nur dein Mikrofon aufgenommen."
+            "v": "15 oder neuer"
           },
           {
             "k": "Speicherplatz",
@@ -290,7 +290,7 @@
         "facts": [
           "Nur Macs mit Apple Silicon. Kein Intel-Mac, kein Windows, kein Linux.",
           "Unter Andere stehen alle Personen am anderen Ende. Namen der Sprechenden gibt es nicht.",
-          "Vor macOS 14.4 wird die andere Seite des Gesprächs nicht aufgenommen.",
+          "Nur ab macOS 15.",
           "Zusammenfassungen sind experimentell. Ein langes Meeting ist schwierig für ein kleines Modell, das auf einem Mac läuft."
         ]
       }

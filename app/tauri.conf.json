@@ -65,7 +65,7 @@
     "createUpdaterArtifacts": true,
     "macOS": {
       "entitlements": "./entitlements.plist",
-      "minimumSystemVersion": "13.0",
+      "minimumSystemVersion": "15.0",
       "hardenedRuntime": true,
       "frameworks": [
         "resources/libonnxruntime.dylib"

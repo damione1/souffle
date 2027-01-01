@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 of nieuwer om de andere kant op te nemen. Op oudere versies wordt alleen je microfoon opgenomen."
+            "v": "15 of nieuwer"
           },
           {
             "k": "Schijfruimte",
@@ -290,7 +290,7 @@
         "facts": [
           "Alleen Macs met Apple Silicon. Geen Intel-Mac, geen Windows, geen Linux.",
           "Onder Anderen staat iedereen aan de andere kant bij elkaar. Namen van sprekers zijn er niet.",
-          "Vóór macOS 14.4 wordt de andere kant van het gesprek niet opgenomen.",
+          "Alleen macOS 15 of nieuwer.",
           "Samenvattingen zijn experimenteel. Een lange vergadering is lastig voor een klein model dat op een Mac draait."
         ]
       }

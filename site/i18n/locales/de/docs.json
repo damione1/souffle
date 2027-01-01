@@ -31,12 +31,8 @@
               "Apple Silicon. Es gibt keine Version für Intel."
             ],
             [
-              "macOS 13+",
-              "Diktieren sowie Meetings, die über dein Mikrofon aufgenommen werden."
-            ],
-            [
-              "macOS 14.4+",
-              "Meetings, bei denen auch die anderen Teilnehmenden aufgenommen werden. Das Systemaudio wird über den Process Tap von Core Audio erfasst, den es vor 14.4 nicht gibt. Unter macOS 13 wird ein Meeting trotzdem aufgenommen, das Transkript trägt dann den Hinweis <em>Nur Mikrofon</em>."
+              "macOS 15+",
+              "Diktieren sowie Meetings, bei denen auch die anderen Teilnehmenden aufgenommen werden."
             ],
             [
               "Speicherplatz",
@@ -65,7 +61,7 @@
             ],
             [
               "Systemaudio",
-              "Nimmt ohne virtuelles Audiogerät auf, was die anderen Teilnehmenden sagen. Für Meetings ab macOS 14.4."
+              "Nimmt ohne virtuelles Audiogerät auf, was die anderen Teilnehmenden sagen."
             ],
             [
               "Bedienungshilfen",
@@ -121,7 +117,7 @@
           "p": "Auf Wunsch bestätigen Töne beim Starten und Stoppen, dass der Kurzbefehl angekommen ist."
         },
         {
-          "p": "Die Option <strong>Wiedergabe beim Diktieren pausieren</strong> unter Einstellungen → Audio ist standardmäßig aus. Beim Start eines Diktats pausiert sie Musik oder Video, außer eine andere App verwendet das Mikrofon. Eine Sekunde nach dem Ende prüft sie erneut: Die Wiedergabe läuft nur weiter, wenn du sie nicht selbst bedient hast, keine andere App das Mikrofon verwendet und der Ton nicht auf die Lautsprecher des Mac gewechselt hat. Die Option <strong>Auch beim Start eines Meetings</strong> macht dasselbe für ein Meeting, außer die abspielende App verwendet bei dessen Start oder Ende das Mikrofon. Ein Video oder Webinar, das du aufnehmen willst, würde also ebenfalls pausiert. Beide brauchen macOS 14.4 oder neuer."
+          "p": "Die Option <strong>Wiedergabe beim Diktieren pausieren</strong> unter Einstellungen → Audio ist standardmäßig aus. Beim Start eines Diktats pausiert sie Musik oder Video, außer eine andere App verwendet das Mikrofon. Eine Sekunde nach dem Ende prüft sie erneut: Die Wiedergabe läuft nur weiter, wenn du sie nicht selbst bedient hast, keine andere App das Mikrofon verwendet und der Ton nicht auf die Lautsprecher des Mac gewechselt hat. Die Option <strong>Auch beim Start eines Meetings</strong> macht dasselbe für ein Meeting, außer die abspielende App verwendet bei dessen Start oder Ende das Mikrofon. Ein Video oder Webinar, das du aufnehmen willst, würde also ebenfalls pausiert."
         }
       ]
     },
@@ -170,7 +166,7 @@
       "h": "Meetings",
       "blocks": [
         {
-          "p": "Ein Meeting nimmt dein Mikrofon und ab macOS 14.4 auch das Systemaudio auf. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper, Parakeet und Cohere zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
+          "p": "Ein Meeting nimmt dein Mikrofon und das Systemaudio auf. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper, Parakeet und Cohere zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
         },
         {
           "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
@@ -847,7 +843,7 @@
           "table": [
             [
               "Die anderen Teilnehmenden fehlen im Transkript",
-              "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die Berechtigung „Systemaudio“. Fehlt sie, trägt das Transkript den Hinweis <em>Nur Mikrofon</em>, und nur dein Mikrofon wird aufgenommen."
+              "Für die Aufnahme des Systemaudios brauchst du die Berechtigung „Systemaudio“. Fehlt sie, trägt das Transkript den Hinweis <em>Nur Mikrofon</em>, und nur dein Mikrofon wird aufgenommen."
             ],
             [
               "Ein Kurzbefehl mit nur einer Taste für „Gedrückt halten zum Sprechen“ tut nichts",

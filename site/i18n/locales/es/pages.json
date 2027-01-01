@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 o posterior para captar el otro lado. En versiones anteriores, solo se graba tu micrófono."
+            "v": "15 o posterior"
           },
           {
             "k": "Disco",
@@ -290,7 +290,7 @@
         "facts": [
           "Solo Mac con Apple Silicon. Ni Mac con Intel, ni Windows, ni Linux.",
           "La etiqueta Otros reúne a todas las personas que están a distancia. No se indica el nombre de quien habla.",
-          "En versiones anteriores a macOS 14.4 no se capta el otro lado de la llamada.",
+          "Solo macOS 15 o posterior.",
           "Los resúmenes son experimentales. A un modelo pequeño que se ejecuta en un Mac le cuesta resumir una reunión larga."
         ]
       }

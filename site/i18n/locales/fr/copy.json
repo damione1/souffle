@@ -32,7 +32,7 @@
     "language": "Langue"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Dictez et transcrivez vos",
       "réunions, sur votre Mac."
@@ -250,7 +250,7 @@
       },
       {
         "q": "Un bot rejoint-il mes réunions ?",
-        "a": "Non. À partir de macOS 14.4, Soufflé enregistre le son de votre Mac, quelle que soit l'app d'appel. Sur un macOS plus ancien, il n'enregistre que votre micro. Prévenez les autres que vous enregistrez."
+        "a": "Non. Soufflé enregistre le son de votre Mac, quelle que soit l'app d'appel. Prévenez les autres que vous enregistrez."
       },
       {
         "q": "Quelles langues puis-je parler ?",
@@ -279,7 +279,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ pour la dictée, 14.4+ pour capter<br>les autres participants"
+        "v": "15 ou plus récent"
       },
       {
         "k": "Disque",

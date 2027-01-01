@@ -45,7 +45,7 @@ jobs:
             const footer = [
               'Download the .dmg below for Apple Silicon Macs.',
               '',
-              'Requires macOS 13 or newer on Apple Silicon (M1 or newer).',
+              'Requires macOS 15 or newer on Apple Silicon (M1 or newer).',
             ].join('\n');
 
             // Hand-written notes live in the annotated tag message. Use them as the release body
@@ -200,29 +200,28 @@ jobs:
             "app/target/release/bundle/updater/latest.json" \
             --clobber
 
-      # The in-app updater downloads exactly the URL these files name. GitHub
+      # The in-app updater downloads exactly the URL updates.json names. GitHub
       # renames assets on upload (non-ASCII is rewritten), so a manifest
       # pointing at the pre-upload file name 404s for every user (v0.16.0 to
       # v0.16.2). The release is still a draft here, so the public URL cannot
       # be fetched yet; check the name against the uploaded assets instead.
-      - name: Check the update files point at an uploaded asset
+      # latest.json names an older release, checked before the upload.
+      - name: Check updates.json points at an uploaded asset
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           expected_prefix="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/"
           assets="$(gh release view "${GITHUB_REF_NAME}" --json assets -q '.assets[].name')"
-          for file in updates.json latest.json; do
-            url="$(jq -r '.platforms["darwin-aarch64"].url' "app/target/release/bundle/updater/$file")"
-            if [[ "$url" != "${expected_prefix}"* ]]; then
-              echo "::error::$file url '$url' is not under ${expected_prefix}"
+          url="$(jq -r '.platforms["darwin-aarch64"].url' app/target/release/bundle/updater/updates.json)"
+          if [[ "$url" != "${expected_prefix}"* ]]; then
+            echo "::error::updates.json url '$url' is not under ${expected_prefix}"
+            exit 1
+          fi
+          asset="${url#"$expected_prefix"}"
+          for name in updates.json latest.json "$asset"; do
+            if ! grep -qxF "$name" <<< "$assets"; then
+              echo "::error::'$name' is not an asset of ${GITHUB_REF_NAME}: $assets"
               exit 1
             fi
-            asset="${url#"$expected_prefix"}"
-            for name in "$file" "$asset"; do
-              if ! grep -qxF "$name" <<< "$assets"; then
-                echo "::error::$file or '$asset' is not an asset of ${GITHUB_REF_NAME}: $assets"
-                exit 1
-              fi
-            done
-            echo "$file -> $asset (uploaded)"
           done
+          echo "updates.json -> $asset (uploaded)"

@@ -44,7 +44,7 @@
     "description": "Meetings ohne Bot und ohne Cloud transkribieren: Mikrofon und Systemaudio aufnehmen, „Ich“ und „Andere“ trennen, Aufnahmen später fortsetzen.",
     "intro": "Bei einem Meeting nimmt Soufflé dein Mikrofon und den Ton auf, den dein Mac abspielt. Kein Bot tritt der Besprechung bei. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech trennen „Ich“ und „Andere“. Unterschieden werden dabei Mikrofon und Systemaudio, nicht die einzelnen Personen am anderen Ende.",
     "steps": [
-      "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die passende Berechtigung. Wähle eine lokale Engine: Für Deutsch eignen sich Cohere, Parakeet und Whisper. Apple Speech setzt zusätzlich einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus.",
+      "Erteile die Berechtigung für die Aufnahme des Systemaudios. Wähle eine lokale Engine: Für Deutsch eignen sich Cohere, Parakeet und Whisper. Apple Speech setzt zusätzlich einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus.",
       "Starte ein Meeting auf der Startseite oder über einen Kalendertermin. Prüfe, ob das Systemaudio aktiv ist: „Nur Mikrofon“ bedeutet, dass die anderen Teilnehmenden nicht aufgenommen werden.",
       "Stoppe das Meeting und prüfe das Transkript. Mit „Fortsetzen“ hängst du eine weitere Aufnahme an, oder du exportierst das Ergebnis. Für experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) und Kompaktversionen aktivierst du zuerst Einstellungen → KI → Zusammenfassungen."
     ]

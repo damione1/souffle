@@ -44,7 +44,7 @@
     "description": "Record local meeting transcripts, capture Mac system audio, keep Me/Them sources separate across engines and resume sessions in Soufflé.",
     "intro": "A meeting combines your microphone with the audio playing on your Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere and available Apple Speech separate Me from Them. This distinguishes microphone and system audio; it does not identify each remote participant by name.",
     "steps": [
-      "Use macOS 14.4 or later for system-audio capture and grant the relevant permission. Choose a local engine; Apple Speech additionally requires supported macOS 26 hardware and language assets.",
+      "Grant the permission for system-audio capture. Choose a local engine; Apple Speech additionally requires supported macOS 26 hardware and language assets.",
       "Start a meeting from Home or a calendar event. Check that system audio is active; Mic only means the other participants are not being captured.",
       "Stop the meeting and review the transcript. Choose Resume to add another session, or export the result. To try experimental summaries and compaction, first enable Settings → AI → Summarization."
     ]

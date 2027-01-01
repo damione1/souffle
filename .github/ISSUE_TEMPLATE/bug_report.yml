@@ -19,7 +19,7 @@ body:
     id: macos
     attributes:
       label: macOS version
-      description: Apple menu > About This Mac. Meetings capture other participants only on 14.4 and newer.
+      description: Apple menu > About This Mac. Soufflé needs macOS 15 or newer.
       placeholder: "15.3"
     validations:
       required: true
