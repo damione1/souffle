@@ -1574,7 +1574,7 @@
           "table": [
             [
               "Le champ où il vient de coller",
-              "Pendant environ une minute, Soufflé relit tout ce champ, y compris le texte déjà présent, pour apprendre vos corrections. Dans un traitement de texte, cela peut être tout le document. Seuls les mots corrigés sont gardés, et vous les voyez dans votre dictionnaire. <strong>Cette fonction est active au départ.</strong> Pour la couper : Paramètres → Transcription → Apprentissage depuis les corrections."
+              "Pendant environ une minute, Soufflé relit tout ce champ, y compris le texte déjà présent, pour apprendre vos corrections. Dans un traitement de texte, cela peut être tout le document. Seuls le mot et sa correction sont gardés. Ils apparaissent dans votre dictionnaire quand vous faites la même correction dans une deuxième dictée. <strong>Cette fonction est active au départ.</strong> Pour la couper : Paramètres → Transcription → Apprentissage depuis les corrections."
             ],
             [
               "Les mots de passe",

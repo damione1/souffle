@@ -1574,7 +1574,7 @@
           "table": [
             [
               "Het veld waarin Soufflé net heeft geplakt",
-              "Ongeveer een minuut lang leest Soufflé dat hele veld opnieuw, ook de tekst die er al stond, om van je correcties te leren. In een tekstverwerker kan dat het hele document zijn. Alleen de verbeterde woorden worden bewaard, en je ziet ze in je woordenlijst. <strong>Deze functie staat standaard aan.</strong> Uitzetten doe je via Instellingen → Transcriptie → Leer van correcties."
+              "Ongeveer een minuut lang leest Soufflé dat hele veld opnieuw, ook de tekst die er al stond, om van je correcties te leren. In een tekstverwerker kan dat het hele document zijn. Alleen het woord en de verbetering worden bewaard. Ze verschijnen in je woordenlijst zodra je dezelfde verbetering in een tweede dictaat maakt. <strong>Deze functie staat standaard aan.</strong> Uitzetten doe je via Instellingen → Transcriptie → Leer van correcties."
             ],
             [
               "Wachtwoorden",

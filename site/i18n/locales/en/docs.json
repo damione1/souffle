@@ -1574,7 +1574,7 @@
           "table": [
             [
               "The field it has just pasted into",
-              "For about a minute, Soufflé reads that whole field again, including the text that was already there, to learn from your corrections. In a word processor, that can be the whole document. Only the corrected words are kept, and you see them in your dictionary. <strong>This feature is on by default.</strong> To turn it off: Settings → Transcription → Learn from corrections."
+              "For about a minute, Soufflé reads that whole field again, including the text that was already there, to learn from your corrections. In a word processor, that can be the whole document. Only the word and its correction are kept. They appear in your dictionary once you make the same correction in a second dictation. <strong>This feature is on by default.</strong> To turn it off: Settings → Transcription → Learn from corrections."
             ],
             [
               "Passwords",

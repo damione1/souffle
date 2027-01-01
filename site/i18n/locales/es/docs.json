@@ -1574,7 +1574,7 @@
           "table": [
             [
               "El campo donde acaba de pegar",
-              "Durante aproximadamente un minuto, Soufflé vuelve a leer todo ese campo, incluido el texto que ya estaba, para aprender de tus correcciones. En un procesador de textos, puede ser el documento entero. Solo se guardan las palabras corregidas, y las ves en tu diccionario. <strong>Esta función está activada de forma predeterminada.</strong> Para desactivarla: Ajustes → Transcripción → Aprender de las correcciones."
+              "Durante aproximadamente un minuto, Soufflé vuelve a leer todo ese campo, incluido el texto que ya estaba, para aprender de tus correcciones. En un procesador de textos, puede ser el documento entero. Solo se guardan la palabra y su corrección. Aparecen en tu diccionario cuando haces la misma corrección en un segundo dictado. <strong>Esta función está activada de forma predeterminada.</strong> Para desactivarla: Ajustes → Transcripción → Aprender de las correcciones."
             ],
             [
               "Las contraseñas",
