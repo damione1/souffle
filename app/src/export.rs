@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 
+use souffle_mcp::db::MeetingDetail;
 use souffle_schema::paragraphs;
 
 use crate::engine::{Speaker, TranscriptionSegment};
@@ -171,7 +172,7 @@ pub fn render_meeting(meeting: &MeetingTranscript, format: ExportFormat) -> Resu
     }
 }
 
-fn humanize_duration(total_seconds: f64) -> String {
+pub(crate) fn humanize_duration(total_seconds: f64) -> String {
     let total = total_seconds.max(0.0).round() as i64;
     let hours = total / 3600;
     let minutes = (total % 3600) / 60;
@@ -188,54 +189,109 @@ fn humanize_duration(total_seconds: f64) -> String {
     parts.join(" ")
 }
 
+/// What a meeting shows in Markdown, wherever it was read from.
+struct MarkdownMeeting<'a> {
+    title: &'a str,
+    /// Label and value of each line under the title. Empty values are left out.
+    facts: Vec<(&'static str, String)>,
+    notes: Option<&'a str>,
+    summary: Option<&'a str>,
+    structured_summary: Option<&'a StructuredSummary>,
+    transcript: String,
+}
+
 fn render_markdown(meeting: &MeetingTranscript) -> String {
-    let mut out = String::new();
-
-    out.push_str(&format!("# {}\n\n", meeting.title));
-
-    out.push_str(&format!(
-        "- **Date:** {}\n",
-        meeting.started_at.format("%Y-%m-%d %H:%M UTC")
-    ));
-    out.push_str(&format!(
-        "- **Duration:** {}\n",
-        humanize_duration(meeting.duration_seconds)
-    ));
-    if !meeting.participants.is_empty() {
-        let names = meeting
-            .participants
-            .iter()
-            .map(|p| p.name.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
-        out.push_str(&format!("- **Participants:** {names}\n"));
+    MarkdownMeeting {
+        title: &meeting.title,
+        facts: vec![
+            ("Date", markdown_date(&meeting.started_at)),
+            ("Duration", humanize_duration(meeting.duration_seconds)),
+            (
+                "Participants",
+                joined_names(meeting.participants.iter().map(|p| p.name.as_str())),
+            ),
+            ("Engine", meeting.transcription_profile.engine_label.clone()),
+        ],
+        notes: meeting.notes.as_deref(),
+        summary: meeting.summary.as_deref(),
+        structured_summary: meeting.structured_summary.as_ref(),
+        transcript: render_transcript_text(meeting),
     }
-    out.push_str(&format!(
-        "- **Engine:** {}\n",
-        meeting.transcription_profile.engine_label
-    ));
+    .render()
+}
 
-    if let Some(notes) = non_empty(meeting.notes.as_deref()) {
-        out.push_str("\n## Notes\n\n");
-        out.push_str(notes);
+/// The same Markdown for a meeting read through the read-only layer, whose
+/// transcript is already rendered with [`render_paragraph_markdown`].
+pub(crate) fn render_detail_markdown(meeting: &MeetingDetail) -> String {
+    let date = |stored: &str| {
+        DateTime::parse_from_rfc3339(stored)
+            .map_or_else(|_| stored.to_owned(), |date| markdown_date(&date.to_utc()))
+    };
+    let participants = meeting.metadata.iter().flat_map(|m| &m.participants);
+    MarkdownMeeting {
+        title: &meeting.title,
+        facts: vec![
+            ("Date", date(&meeting.started_at)),
+            (
+                "End",
+                meeting
+                    .ended_at
+                    .as_deref()
+                    .map_or_else(|| "in progress".to_owned(), date),
+            ),
+            ("Duration", humanize_duration(meeting.duration_seconds)),
+            (
+                "Participants",
+                joined_names(participants.map(|p| p.name.as_str())),
+            ),
+        ],
+        notes: meeting.notes.as_deref(),
+        summary: meeting.summary.as_deref(),
+        structured_summary: meeting.structured_summary.as_ref(),
+        transcript: meeting.transcript.clone().unwrap_or_default(),
+    }
+    .render()
+}
+
+fn markdown_date(date: &DateTime<Utc>) -> String {
+    date.format("%Y-%m-%d %H:%M UTC").to_string()
+}
+
+fn joined_names<'a>(names: impl Iterator<Item = &'a str>) -> String {
+    names.collect::<Vec<_>>().join(", ")
+}
+
+impl MarkdownMeeting<'_> {
+    fn render(&self) -> String {
+        let mut out = format!("# {}\n\n", self.title);
+        for (label, value) in &self.facts {
+            if !value.is_empty() {
+                out.push_str(&format!("- **{label}:** {value}\n"));
+            }
+        }
+
+        if let Some(notes) = non_empty(self.notes) {
+            out.push_str("\n## Notes\n\n");
+            out.push_str(notes);
+            out.push('\n');
+        }
+
+        if let Some(summary) = non_empty(self.summary) {
+            out.push_str("\n## Summary\n\n");
+            out.push_str(summary);
+            out.push('\n');
+        }
+
+        if let Some(structured) = self.structured_summary {
+            render_structured_markdown(&mut out, structured);
+        }
+
+        out.push_str("\n## Transcript\n\n");
+        out.push_str(&self.transcript);
         out.push('\n');
+
+        out
     }
-
-    if let Some(summary) = non_empty(meeting.summary.as_deref()) {
-        out.push_str("\n## Summary\n\n");
-        out.push_str(summary);
-        out.push('\n');
-    }
-
-    if let Some(structured) = meeting.structured_summary.as_ref() {
-        render_structured_markdown(&mut out, structured);
-    }
-
-    out.push_str("\n## Transcript\n\n");
-    out.push_str(&render_transcript_text(meeting));
-    out.push('\n');
-
-    out
 }
 
 /// Just the transcript, as Markdown paragraphs with speaker/timestamp
@@ -319,7 +375,7 @@ fn render_structured_markdown(out: &mut String, structured: &StructuredSummary) 
     }
 }
 
-fn render_paragraph_markdown(p: &paragraphs::Paragraph) -> String {
+pub(crate) fn render_paragraph_markdown(p: &paragraphs::Paragraph) -> String {
     match p.speaker {
         Some(speaker) => format!(
             "**{}** [{}] {}",

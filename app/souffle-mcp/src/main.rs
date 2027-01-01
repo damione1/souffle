@@ -22,6 +22,11 @@ async fn main() {
         }
     };
 
+    // Every tool call will refuse with the same explanation.
+    if let Err(e) = db.schema_version() {
+        eprintln!("souffle-mcp: {e}");
+    }
+
     let server = SouffleMcpServer::new(db).with_app_socket(app_socket_path(&db_path));
 
     let service = match server.serve(stdio()).await {
