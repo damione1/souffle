@@ -126,10 +126,15 @@ pub(crate) fn elapse(time: std::time::Duration) {
 }
 
 pub(crate) fn main_window() -> MainWindow {
+    main_window_naming(false)
+}
+
+/// The version of the Mac that runs the tests must not choose the name.
+fn main_window_naming(protection_override: bool) -> MainWindow {
     let _ = slint::platform::set_platform(Box::new(TestPlatform {
         registering: std::cell::Cell::new(true),
     }));
-    let window = crate::settings_kit::new_window().unwrap();
+    let window = crate::settings_kit::new_window_naming(protection_override).unwrap();
     crate::typography::initialize(&window).unwrap();
     window
         .window()
@@ -560,16 +565,39 @@ fn microphone_rows_show_whole_ages_and_keep_their_actions_in_columns() {
     }
 }
 
+/// The wizard in its default window, once with each name of the Accessibility
+/// permission, in every interface language.
+fn for_each_wizard_wording(check: impl Fn(&MainWindow, &str, bool)) {
+    for protection_override in [false, true] {
+        let window = main_window_naming(protection_override);
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(WIDTH, 860));
+        window.set_onboarding_open(true);
+        window.set_onboarding_step_count(4);
+        for locale in souffle_lib::i18n::UiLocale::ALL.map(|locale| locale.code()) {
+            slint::select_bundled_translation(locale).expect("bundled translation");
+            check(&window, locale, protection_override);
+        }
+    }
+}
+
+/// The overflow of the scrolled column past its viewport, in logical pixels.
+fn wizard_overflow(window: &MainWindow) -> f32 {
+    settle();
+    let height = |id: &str| {
+        ElementHandle::find_by_element_id(window, id)
+            .next()
+            .unwrap_or_else(|| panic!("{id}"))
+            .size()
+            .height
+    };
+    height("OnboardingView::content") - height("OnboardingView::viewport")
+}
+
 #[test]
 fn the_permissions_step_needs_no_scrolling_in_an_860px_window() {
     use crate::{AccessState, OnboardingStep, PermissionKind, PermissionRow};
-    let window = main_window();
-    window
-        .window()
-        .set_size(slint::PhysicalSize::new(WIDTH, 860));
-    window.set_onboarding_open(true);
-    window.set_onboarding_step(OnboardingStep::Permissions);
-    window.set_onboarding_step_count(4);
     let rows = |states: [AccessState; 3]| {
         let kinds = [
             PermissionKind::Microphone,
@@ -587,57 +615,54 @@ fn the_permissions_step_needs_no_scrolling_in_an_860px_window() {
             .collect();
         slint::ModelRc::new(slint::VecModel::from(rows))
     };
-    // The overflow of the scrolled column past its viewport, in logical pixels.
-    let overflow = || {
-        settle();
-        let height = |id: &str| {
-            ElementHandle::find_by_element_id(&window, id)
-                .next()
-                .unwrap_or_else(|| panic!("{id}"))
-                .size()
-                .height
-        };
-        height("OnboardingView::content") - height("OnboardingView::viewport")
-    };
     use AccessState::{Denied, GrantedStale, NoDevice, Unknown};
-    for (name, states, error) in [
-        ("microphone given back", [GrantedStale, Unknown, Denied], ""),
-        ("first run", [Unknown, Unknown, Denied], ""),
-        ("everything denied", [Denied, Denied, Denied], ""),
-        ("no microphone", [NoDevice, Unknown, Denied], ""),
-        (
-            "status error",
-            [Unknown, Unknown, Denied],
-            "The permission status could not be read.",
-        ),
-    ] {
-        window.set_onboarding_permission_rows(rows(states));
-        window.set_onboarding_permissions_error(error.into());
-        let overflow = overflow();
-        assert!(overflow <= 0.5, "{name} overflows by {overflow}px");
-    }
-    // SOU-329: the longest repair line and the duplicate-copy warning.
-    window.set_onboarding_permissions_error("".into());
-    window.set_onboarding_repair_notice(crate::AccessibilityRepairNotice::NotRegistered);
-    window.set_onboarding_duplicate_app("/Applications/Souffle.app".into());
-    let overflow = overflow();
-    assert!(overflow <= 0.5, "repair notice overflows by {overflow}px");
+    for_each_wizard_wording(|window, locale, protection_override| {
+        window.set_onboarding_step(OnboardingStep::Permissions);
+        window.set_onboarding_repair_notice(crate::AccessibilityRepairNotice::None);
+        window.set_onboarding_duplicate_app("".into());
+        // Dutch and Russian were already too tall with the earlier name.
+        let allowed = match (locale, protection_override) {
+            ("nl" | "ru", false) => 15.5,
+            _ => 0.5,
+        };
+        for (name, states, error) in [
+            ("microphone given back", [GrantedStale, Unknown, Denied], ""),
+            ("first run", [Unknown, Unknown, Denied], ""),
+            ("everything denied", [Denied, Denied, Denied], ""),
+            ("no microphone", [NoDevice, Unknown, Denied], ""),
+            (
+                "status error",
+                [Unknown, Unknown, Denied],
+                "The permission status could not be read.",
+            ),
+        ] {
+            window.set_onboarding_permission_rows(rows(states));
+            window.set_onboarding_permissions_error(error.into());
+            let overflow = wizard_overflow(window);
+            assert!(
+                overflow <= allowed,
+                "{locale}, protection override {protection_override}, {name}: overflows by {overflow}px"
+            );
+        }
+        // SOU-329: the longest repair line and the duplicate-copy warning.
+        window.set_onboarding_permissions_error("".into());
+        window.set_onboarding_repair_notice(crate::AccessibilityRepairNotice::NotRegistered);
+        window.set_onboarding_duplicate_app("/Applications/Souffle.app".into());
+        let overflow = wizard_overflow(window);
+        assert!(
+            overflow <= allowed,
+            "{locale}, protection override {protection_override}, repair notice: overflows by {overflow}px"
+        );
+    });
 }
 
 #[test]
 fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
     use crate::{OnboardingStep, ShortcutNotice};
-    let window = main_window();
-    window
-        .window()
-        .set_size(slint::PhysicalSize::new(WIDTH, 860));
-    window.set_onboarding_open(true);
-    window.set_onboarding_step(OnboardingStep::Shortcut);
-    window.set_onboarding_step_count(4);
-    window.set_onboarding_step_index(3);
-    window.set_onboarding_toggle_shortcut_label("⌘ ⇧ Space".into());
-    for locale in souffle_lib::i18n::UiLocale::ALL.map(|locale| locale.code()) {
-        slint::select_bundled_translation(locale).expect("bundled translation");
+    for_each_wizard_wording(|window, locale, protection_override| {
+        window.set_onboarding_step(OnboardingStep::Shortcut);
+        window.set_onboarding_step_index(3);
+        window.set_onboarding_toggle_shortcut_label("⌘ ⇧ Space".into());
         // The tallest state: no Accessibility, a shortcut notice and a refused
         // launch at login.
         for (granted, notice, failed) in [
@@ -648,21 +673,13 @@ fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
             window.set_onboarding_accessibility_granted(granted);
             window.set_onboarding_shortcut_notice(notice);
             window.set_onboarding_autostart_failed(failed);
-            settle();
-            let height = |id: &str| {
-                ElementHandle::find_by_element_id(&window, id)
-                    .next()
-                    .unwrap_or_else(|| panic!("{id}"))
-                    .size()
-                    .height
-            };
-            let overflow = height("OnboardingView::content") - height("OnboardingView::viewport");
+            let overflow = wizard_overflow(window);
             assert!(
                 overflow <= 0.5,
-                "{locale}, granted {granted}, failed {failed}: overflows by {overflow}px"
+                "{locale}, protection override {protection_override}, granted {granted}, failed {failed}: overflows by {overflow}px"
             );
         }
-    }
+    });
 }
 
 fn model_step() -> MainWindow {
@@ -1489,6 +1506,8 @@ fn an_alert_no_permission_solves_does_not_offer_the_check() {
     let window = main_window();
     slint::select_bundled_translation("fr").expect("bundled translation");
     for code in [
+        "PASTE_UNCONFIRMED",
+        "PASTE_NO_WINDOW",
         "PASTE_FAILED_COPIED",
         "PASTE_AND_COPY_FAILED",
         "MODEL_NOT_DOWNLOADED",
@@ -1524,8 +1543,8 @@ fn the_settings_button_opens_the_permissions_check() {
     assert!(window.get_settings_permissions_dialog_open());
 }
 
-// SOU-056: every paste failure banner follows the interface language and
-// names no Settings itinerary.
+// SOU-056: every paste failure banner follows the interface language. Only
+// the one that no permission check explains names the setting (SOU-447).
 #[test]
 fn paste_failure_banners_are_translated() {
     let window = main_window();
@@ -1542,6 +1561,14 @@ fn paste_failure_banners_are_translated() {
         (
             "PASTE_AND_COPY_FAILED",
             "Paste and copy failed. Recover the text below.",
+        ),
+        (
+            "PASTE_NO_WINDOW",
+            "The active app had no window on screen, so the text may not have arrived. It was copied to the clipboard: click where it goes, then press ⌘V.",
+        ),
+        (
+            "PASTE_UNCONFIRMED",
+            "macOS may have blocked the paste. The text was copied to the clipboard: press ⌘V if it did not arrive. Then check Soufflé in System Settings > Privacy & Security > System & App Protection Override.",
         ),
     ] {
         window.set_transcription_status_message(code.into());

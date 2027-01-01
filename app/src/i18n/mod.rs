@@ -375,6 +375,11 @@ pub struct NotificationStrings {
     pub dictation_during_file: Notice,
     pub paste_not_allowed: Notice,
     pub paste_not_allowed_saved: Notice,
+    /// The same two from macOS 27.3, where the permission has another name.
+    pub paste_override_missing: Notice,
+    pub paste_override_missing_saved: Notice,
+    pub paste_unconfirmed: Notice,
+    pub paste_no_window: Notice,
     pub paste_failed: Notice,
     pub paste_failed_saved: Notice,
 }
@@ -528,6 +533,10 @@ mod tests {
                     dictation_during_file,
                     paste_not_allowed,
                     paste_not_allowed_saved,
+                    paste_override_missing,
+                    paste_override_missing_saved,
+                    paste_unconfirmed,
+                    paste_no_window,
                     paste_failed,
                     paste_failed_saved,
                 },
@@ -631,6 +640,10 @@ mod tests {
             dictation_during_file,
             paste_not_allowed,
             paste_not_allowed_saved,
+            paste_override_missing,
+            paste_override_missing_saved,
+            paste_unconfirmed,
+            paste_no_window,
             paste_failed,
             paste_failed_saved,
         ] {

@@ -531,9 +531,13 @@ msgstr "Эта модель не понимает русский язык."
 msgid "onboarding.shortcut.instructions"
 msgstr "Щёлкните сочетание, затем нажмите нужные клавиши. Esc отменяет ввод."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr "Для автовставки нужно разрешение «Универсальный доступ», а оно ещё не выдано. Пока текст будет попадать в историю."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Не удалось вставить текст: у Soufflé нет разрешения «Обход защиты системы и приложений». Текст скопирован в буфер обмена."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -654,7 +658,15 @@ msgstr "Сохранить вариант"
 msgid "dictionary.alias.save"
 msgstr "Сохранить"
 
-#: ui/components/error_labels.slint:5
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "У активного приложения не было окна на экране, поэтому текст мог не появиться. Он скопирован в буфер обмена: щелкните там, где он должен быть, и нажмите ⌘V."
+
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "Возможно, macOS заблокировала вставку. Текст скопирован в буфер обмена: нажмите ⌘V, если он не появился. Затем проверьте Soufflé: Системные настройки > Конфиденциальность и безопасность > Обход защиты системы и приложений."
+
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Не удалось вставить текст: у Soufflé нет разрешения «Универсальный доступ». Текст скопирован в буфер обмена."
 
@@ -1943,6 +1955,10 @@ msgstr "Дождитесь окончания загрузки модели."
 msgid "update.blocked.unloading"
 msgstr "Дождитесь окончания выгрузки модели."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "Обход защиты системы и приложений"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "АУДИО"
@@ -2112,9 +2128,13 @@ msgstr "Добавить"
 msgid "settings.permissionsDialog.title"
 msgstr "Разрешения macOS"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr "Проверьте каждое разрешение. Кнопка «Исправить» сбрасывает только запись в разделе «Универсальный доступ» и снова запрашивает доступ."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "Сочетание из одной клавиши не заработает, пока не выдано разрешение «Обход защиты системы и приложений»."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2206,9 +2226,13 @@ msgstr "Удерживайте, чтобы записывать, отпусти�
 msgid "settings.interface.shortcutRecording"
 msgstr "Завершите запись, прежде чем менять сочетания клавиш."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr "Сочетание из одной клавиши не заработает, пока не выдано разрешение «Универсальный доступ»."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Без разрешения «Обход защиты системы и приложений» текст попадёт в историю и не будет вставлен."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -2977,6 +3001,10 @@ msgstr "Установлена последняя версия Soufflé."
 msgid "settings.about.checkFailed"
 msgstr "Не удалось проверить обновления: {}"
 
+#: ui/components/settings/about_section.slint:37
+msgid "settings.about.needsNewerMacos"
+msgstr "Для версии {} нужна macOS {} или новее. Установленная версия продолжает работать."
+
 #: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "Доступна версия {}."
@@ -3517,9 +3545,13 @@ msgstr "Микрофон"
 msgid "permissions.systemAudio"
 msgstr "Системный звук"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Универсальный доступ"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Нет доступа? Откройте Системные настройки > Конфиденциальность и безопасность > Обход защиты системы и приложений."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3550,9 +3582,13 @@ msgstr "Открыть настройки"
 msgid "permissions.allow"
 msgstr "Разрешить"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr "Нет разрешения «Универсальный доступ»? Откройте Системные настройки > Конфиденциальность и безопасность > Универсальный доступ."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Разрешите доступ для Soufflé: Системные настройки > Конфиденциальность и безопасность > Обход защиты системы и приложений."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3562,25 +3598,41 @@ msgstr "Отказано. Разрешите доступ в Системных 
 msgid "permissions.noMicrophone"
 msgstr "Микрофон не найден."
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "Универсальный доступ работает, исправлять нечего."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "Установлена ещё одна копия Soufflé ({}). macOS может выдать разрешение «Обход защиты системы и приложений» именно ей. Удалите эту копию, если не пользуетесь ею."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Включите Soufflé: Системные настройки > Конфиденциальность и безопасность > Универсальный доступ."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "macOS не вернула Soufflé в список. Добавьте приложение: Системные настройки > Конфиденциальность и безопасность > Обход защиты системы и приложений."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS не вернула Soufflé в список. Добавьте приложение: Системные настройки > Конфиденциальность и безопасность > Универсальный доступ."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Не помогло? Исправьте запись в разделе «Обход защиты системы и приложений»."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
 msgstr "Разрешение выдано, перезапустите Soufflé."
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Не помогло? Исправьте запись в разделе «Универсальный доступ»."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "У Soufflé есть разрешение «Обход защиты системы и приложений», исправлять нечего."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3607,9 +3659,13 @@ msgstr "Перезапустить Soufflé"
 msgid "permissions.repair"
 msgstr "Исправить"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "Установлена ещё одна копия Soufflé ({}). macOS может выдать разрешение «Универсальный доступ» именно ей. Удалите эту копию, если не пользуетесь ею."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Проверьте каждое разрешение. Кнопка «Исправить» сбрасывает только запись в разделе «Обход защиты системы и приложений» и снова запрашивает доступ."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

@@ -553,11 +553,15 @@ msgid "onboarding.shortcut.instructions"
 msgstr ""
 "Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr ""
 "Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore "
 "accordée. Le texte ira dans votre historique à la place."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Collage impossible : Soufflé n'est pas autorisé dans « Ignorer les protections du système et des apps ». Le texte a été copié dans le presse-papiers."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -682,6 +686,14 @@ msgstr "Enregistrer l'alias"
 #: ui/components/transcript_words.slint:415
 msgid "dictionary.alias.save"
 msgstr "Enregistrer"
+
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "L'app active n'avait aucune fenêtre à l'écran : le texte n'est peut-être pas arrivé. Il a été copié dans le presse-papiers : cliquez là où il doit aller, puis appuyez sur ⌘V."
+
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "macOS a peut-être bloqué le collage. Le texte a été copié dans le presse-papiers : appuyez sur ⌘V s'il n'est pas arrivé. Vérifiez ensuite Soufflé dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -1656,6 +1668,10 @@ msgstr "Attendez la fin du chargement du modèle."
 msgid "update.blocked.unloading"
 msgstr "Attendez la fin du déchargement du modèle."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "Ignorer les protections du système et des apps"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
@@ -1823,11 +1839,15 @@ msgstr "Ajouter"
 msgid "settings.permissionsDialog.title"
 msgstr "Permissions macOS"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr ""
 "Vérifiez chaque autorisation. La réparation réinitialise uniquement l’entrée "
 "Accessibilité avant de redemander l’accès."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "Votre raccourci sur une seule touche ne fonctionnera pas tant que Soufflé n'est pas autorisé dans « Ignorer les protections du système et des apps »."
 
 #: ui/components/onboarding/update_available_dialog.slint:37
 #: ui/components/onboarding/whats_new_dialog.slint:22
@@ -1966,11 +1986,15 @@ msgstr "Maintenez pour enregistrer, relâchez pour arrêter."
 msgid "settings.interface.shortcutRecording"
 msgstr "Terminez l'enregistrement avant de modifier les raccourcis."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr ""
 "Votre raccourci sur une seule touche ne fonctionnera pas tant que "
 "l'Accessibilité n'est pas accordée."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Sans l'autorisation « Ignorer les protections du système et des apps », le texte ira dans votre historique sans être collé."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -2578,6 +2602,10 @@ msgstr "Soufflé est à jour."
 msgid "settings.about.checkFailed"
 msgstr "Vérification impossible : {}"
 
+#: ui/components/settings/about_section.slint:37
+msgid "settings.about.needsNewerMacos"
+msgstr "La version {} nécessite macOS {} ou plus récent. La version installée continue de fonctionner."
+
 #: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "La version {} est disponible."
@@ -3141,9 +3169,13 @@ msgstr "Microphone"
 msgid "permissions.systemAudio"
 msgstr "Audio système"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Accessibilité"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Accès refusé ? Ouvrez Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3174,11 +3206,15 @@ msgstr "Ouvrir les Réglages"
 msgid "permissions.allow"
 msgstr "Autoriser"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr ""
 "Accessibilité refusée ? Ouvrez Réglages Système > Confidentialité et "
 "sécurité > Accessibilité."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Autorisez Soufflé dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3205,9 +3241,13 @@ msgstr "Non pris en charge"
 msgid "permissions.checking"
 msgstr "Vérification…"
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Un problème persiste ? Réparez l'entrée Accessibilité."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "Soufflé est autorisé dans « Ignorer les protections du système et des apps », rien à réparer."
 
 #: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.repair"
@@ -3312,7 +3352,7 @@ msgstr "Attendez la fin de l'opération sur le modèle avant de le supprimer."
 msgid "onboarding.model.error"
 msgstr "Le modèle est en erreur."
 
-#: ui/components/error_labels.slint:5
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers."
 
@@ -3330,17 +3370,29 @@ msgid_plural "home.pagination.page.plural"
 msgstr[0] "Page {} sur {} · {n} élément"
 msgstr[1] "Page {} sur {} · {n} éléments"
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "L'Accessibilité fonctionne, rien à réparer."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation « Ignorer les protections du système et des apps » : supprimez-la si vous ne l'utilisez pas."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Un problème persiste ? Réparez l'entrée « Ignorer les protections du système et des apps »."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
@@ -3350,9 +3402,13 @@ msgstr "Autorisation accordée, relancez Soufflé."
 msgid "permissions.relaunch"
 msgstr "Relancer Soufflé"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Vérifiez chaque autorisation. La réparation réinitialise uniquement l'entrée « Ignorer les protections du système et des apps » avant de redemander l'accès."
 
 #: ui/components/settings/app_branches_section.slint:119
 msgid "settings.appRules.polishFor"

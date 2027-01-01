@@ -1,0 +1,117 @@
+name: Oldest macOS
+
+# Runs what people install on the oldest macOS that GitHub offers. The other
+# workflows build and test on newer ones. The microphone, permissions, paste,
+# system audio and the speed on Metal cannot be checked on these machines.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: Published app
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          persist-credentials: false
+      - name: Install the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern Souffle.dmg --dir "$RUNNER_TEMP"
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/Souffle.dmg"
+          ditto "$RUNNER_TEMP/dmg/Soufflé.app" "$RUNNER_TEMP/app/Souffle.app"
+          spctl --assess --verbose=2 "$RUNNER_TEMP/app/Souffle.app"
+      - run: ./scripts/ci/smoke-bundle.sh "$RUNNER_TEMP/app/Souffle.app" "$RUNNER_TEMP/smoke"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-published
+          path: ${{ runner.temp }}/smoke
+          if-no-files-found: ignore
+
+  # On the machine that builds releases, with its SDK.
+  package:
+    name: Package
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          workspaces: app -> target
+          save-if: false
+      - run: ./scripts/bundle-macos.sh
+      # upload-artifact drops the executable bit.
+      - run: tar -C app/target/release/bundle/macos -czf "$RUNNER_TEMP/app.tar.gz" "Soufflé.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: ${{ runner.temp }}/app.tar.gz
+          retention-days: 3
+
+  packaged:
+    name: Packaged app
+    needs: package
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: ${{ runner.temp }}
+      - run: |
+          mkdir "$RUNNER_TEMP/app"
+          tar -C "$RUNNER_TEMP/app" -xzf "$RUNNER_TEMP/app.tar.gz"
+          mv "$RUNNER_TEMP/app/"*.app "$RUNNER_TEMP/app/Souffle.app"
+      - run: ./scripts/ci/smoke-bundle.sh "$RUNNER_TEMP/app/Souffle.app" "$RUNNER_TEMP/smoke"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-packaged
+          path: ${{ runner.temp }}/smoke
+          if-no-files-found: ignore
+
+  tests:
+    name: Test suite
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          persist-credentials: false
+      # Releases are built with Xcode 26. The default one here is 16.4.
+      - run: |
+          xcode="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)"
+          test -n "$xcode"
+          sudo xcode-select -s "$xcode"
+          sw_vers
+          xcodebuild -version
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          workspaces: app -> target
+          save-if: false
+      - run: cargo test --locked --manifest-path app/Cargo.toml --workspace --no-run
+      - run: ./scripts/ci/cargo-test-watchdog.sh 300 "${RUNNER_TEMP}/cargo-test-samples" -- --locked --manifest-path app/Cargo.toml --workspace
+        timeout-minutes: 15
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-test-samples
+          path: ${{ runner.temp }}/cargo-test-samples
+          if-no-files-found: ignore

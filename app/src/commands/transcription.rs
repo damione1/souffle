@@ -818,13 +818,20 @@ fn paste_failure_notice(
     strings: &'static NotificationStrings,
     error: &str,
     saved_to_history: bool,
+    protection_override: bool,
 ) -> &'static Notice {
-    let accessibility_copied = error == crate::clipboard::ACCESSIBILITY_STALE_ERROR;
-    match (accessibility_copied, saved_to_history) {
-        (true, true) => &strings.paste_not_allowed_saved,
-        (true, false) => &strings.paste_not_allowed,
-        (false, true) => &strings.paste_failed_saved,
-        (false, false) => &strings.paste_failed,
+    use crate::clipboard::{
+        ACCESSIBILITY_STALE_ERROR, PASTE_NO_WINDOW_ERROR, PASTE_UNCONFIRMED_ERROR,
+    };
+    match (error, protection_override, saved_to_history) {
+        (PASTE_UNCONFIRMED_ERROR, _, _) => &strings.paste_unconfirmed,
+        (PASTE_NO_WINDOW_ERROR, _, _) => &strings.paste_no_window,
+        (ACCESSIBILITY_STALE_ERROR, true, true) => &strings.paste_override_missing_saved,
+        (ACCESSIBILITY_STALE_ERROR, true, false) => &strings.paste_override_missing,
+        (ACCESSIBILITY_STALE_ERROR, false, true) => &strings.paste_not_allowed_saved,
+        (ACCESSIBILITY_STALE_ERROR, false, false) => &strings.paste_not_allowed,
+        (_, _, true) => &strings.paste_failed_saved,
+        (_, _, false) => &strings.paste_failed,
     }
 }
 
@@ -844,7 +851,12 @@ pub fn notify_paste_failed(
         .map(|settings| UiLocale::from_setting(&settings.locale))
         .unwrap_or(UiLocale::En);
 
-    let notice = paste_failure_notice(&locale.strings().notifications, &error, saved_to_history);
+    let notice = paste_failure_notice(
+        &locale.strings().notifications,
+        &error,
+        saved_to_history,
+        crate::platform::has_protection_override(),
+    );
     crate::native::notifications::notify(notice.title, notice.body);
     Ok(())
 }
@@ -1210,8 +1222,62 @@ mod tests {
         saved_to_history: bool,
     ) -> (&'static str, &'static str) {
         let strings = &locale.strings().notifications;
-        let notice = paste_failure_notice(strings, error, saved_to_history);
+        let notice = paste_failure_notice(strings, error, saved_to_history, false);
         (notice.title, notice.body)
+    }
+
+    // SOU-447 AC2, AC4
+    #[test]
+    fn paste_notifications_use_the_name_of_the_permission_on_macos_27_3() {
+        use crate::clipboard::{ACCESSIBILITY_STALE_ERROR, PASTE_UNCONFIRMED_ERROR};
+        for (locale, name) in [
+            (UiLocale::En, "System & App Protection Override"),
+            (
+                UiLocale::Fr,
+                "Ignorer les protections du système et des apps",
+            ),
+            (
+                UiLocale::De,
+                "Umgehen von Schutzfunktionen für System und Apps",
+            ),
+            (
+                UiLocale::Es,
+                "Anulación de las protecciones del sistema y las apps",
+            ),
+            (UiLocale::It, "Ignora protezioni di sistema e app"),
+            (UiLocale::Nl, "Opheffing systeem- en appbeveiliging"),
+            (UiLocale::Pl, "Obejście ochrony systemowej i aplikacji"),
+            (UiLocale::PtBr, "Ignorar a Proteção do Sistema e dos Apps"),
+            (UiLocale::Ru, "Обход защиты системы и приложений"),
+            (UiLocale::Uk, "Дозвіл на обхід захисту системи та програм"),
+        ] {
+            let strings = &locale.strings().notifications;
+            let shown = |error, saved| paste_failure_notice(strings, error, saved, true);
+            let refused = shown(ACCESSIBILITY_STALE_ERROR, false);
+            let refused_saved = shown(ACCESSIBILITY_STALE_ERROR, true);
+            let unconfirmed = shown(PASTE_UNCONFIRMED_ERROR, true);
+            for notice in [refused, refused_saved, unconfirmed] {
+                assert!(notice.body.contains(name), "{locale:?}: {}", notice.body);
+            }
+            assert!(refused_saved.body.starts_with(refused.body), "{locale:?}");
+            assert_ne!(refused_saved.body, refused.body, "{locale:?}");
+            assert!(unconfirmed.body.contains("⌘V"), "{locale:?}");
+        }
+        assert_eq!(UiLocale::ALL.len(), 10);
+    }
+
+    // The permission is fine here: naming it would send the user the wrong way.
+    #[test]
+    fn a_paste_without_a_window_says_to_press_the_keys_again() {
+        for locale in UiLocale::ALL {
+            let strings = &locale.strings().notifications;
+            let error = crate::clipboard::PASTE_NO_WINDOW_ERROR;
+            for (saved, renamed) in [(true, true), (true, false), (false, true), (false, false)] {
+                let notice = paste_failure_notice(strings, error, saved, renamed);
+                assert!(notice.body.contains("⌘V"), "{locale:?}");
+                assert_eq!(notice.body, strings.paste_no_window.body, "{locale:?}");
+            }
+        }
     }
 
     #[test]

@@ -1191,6 +1191,8 @@ mod tests {
         let fixture = Fixture::new(Script::HearsAt(gate));
         let events = fixture.start(fixture.sound(60));
         hears.recv_timeout(PATIENCE).unwrap();
+        // A cancel seen before that ends a load instead.
+        while events.recv_timeout(PATIENCE).unwrap() != FileTranscriptionEvent::Running {}
         assert!(fixture.machine().is_transcribing_file());
 
         cancel_file_transcription(&fixture.state);

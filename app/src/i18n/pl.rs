@@ -91,6 +91,22 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Skopiowano. Naciśnij ⌘V",
             body: "Automatyczne wklejanie wymaga uprawnienia Dostępność. Tekst zapisano w historii.",
         },
+        paste_override_missing: Notice {
+            title: "Skopiowano. Naciśnij ⌘V",
+            body: "Automatyczne wklejanie wymaga uprawnienia „Obejście ochrony systemowej i aplikacji”.",
+        },
+        paste_override_missing_saved: Notice {
+            title: "Skopiowano. Naciśnij ⌘V",
+            body: "Automatyczne wklejanie wymaga uprawnienia „Obejście ochrony systemowej i aplikacji”. Tekst zapisano w historii.",
+        },
+        paste_unconfirmed: Notice {
+            title: "Wklejanie mogło zostać zablokowane",
+            body: "Jeśli tekst nie dotarł, naciśnij ⌘V: został skopiowany. Potem sprawdź Soufflé w panelu Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji.",
+        },
+        paste_no_window: Notice {
+            title: "Tekst mógł nie dotrzeć",
+            body: "Aktywna aplikacja nie ma okna na ekranie. Kliknij miejsce, w którym ma być tekst, i naciśnij ⌘V: został skopiowany.",
+        },
         paste_failed: Notice {
             title: "Nie udało się wkleić",
             body: "Nie udało się automatycznie wkleić tekstu ostatniego dyktowania.",

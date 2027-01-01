@@ -12,6 +12,7 @@ use objc2_foundation::{NSArray, NSData, NSString};
 use arboard::Clipboard;
 use enigo::{Direction, Enigo, Key, Keyboard, NewConError, Settings};
 
+use crate::frontmost;
 use crate::permissions;
 use crate::settings::PasteMethod;
 
@@ -19,6 +20,14 @@ use crate::settings::PasteMethod;
 /// own init error so the UI can recognize it and offer the repair action
 /// instead of just relaying a raw OS error string.
 pub const ACCESSIBILITY_STALE_ERROR: &str = "Accessibility permission missing.";
+
+/// The keys were sent, but macOS says it blocks them. The text is on the
+/// clipboard.
+pub const PASTE_UNCONFIRMED_ERROR: &str = "macOS may have blocked the paste.";
+
+/// The keys were sent, but the app in front shows no window, so the user was
+/// looking at another one. The text is on the clipboard.
+pub const PASTE_NO_WINDOW_ERROR: &str = "The app in front has no window on screen.";
 
 /// The synthetic ⌘V is asynchronous: the target app reads the pasteboard from
 /// its own run loop, and a busy app, an Electron one, or one that was just
@@ -60,36 +69,118 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
         open_prompt_to_get_permissions: false,
         ..Default::default()
     };
-    let mut enigo = enigo_or_copy(Enigo::new(&settings), text, copy_text)?;
+    let enigo = enigo_or_copy(Enigo::new(&settings), text, copy_text)?;
+    insert(text, method, &mut FrontmostTarget { enigo, delay_ms })
+}
 
+/// The ways to put a text into the frontmost app.
+trait InsertTarget {
+    /// Whether macOS says the keys sent below do not arrive.
+    fn keys_blocked(&self) -> bool;
+    /// Whether the app in front shows a window.
+    fn has_window(&self) -> bool;
+    /// `false` when the app did not take the text.
+    fn set_selected_text(&mut self, text: &str) -> bool;
+    /// ⌘V, then the previous clipboard comes back.
+    fn paste(&mut self, text: &str) -> Result<(), String>;
+    /// ⌘V, and the text stays on the clipboard.
+    fn paste_and_keep(&mut self, text: &str) -> Result<(), String>;
+    fn type_text(&mut self, text: &str) -> Result<(), String>;
+    fn copy(&mut self, text: &str) -> Result<(), String>;
+}
+
+fn insert(text: &str, method: PasteMethod, target: &mut impl InsertTarget) -> Result<(), String> {
+    if method == PasteMethod::Ax && target.set_selected_text(text) {
+        return Ok(());
+    }
+    // The keys are sent anyway: the answer can be out of date.
+    let doubt = if target.keys_blocked() {
+        Some(PASTE_UNCONFIRMED_ERROR)
+    } else if !target.has_window() {
+        Some(PASTE_NO_WINDOW_ERROR)
+    } else {
+        None
+    };
     match method {
-        PasteMethod::Ax => {
-            thread::sleep(Duration::from_millis(delay_ms));
-            let ax = crate::ax_text::set_selected_text(text);
-            if ax_set_applied(&ax) {
-                return Ok(());
+        PasteMethod::Ax | PasteMethod::Clipboard if doubt.is_some() => {
+            target.paste_and_keep(text)?
+        }
+        PasteMethod::Ax | PasteMethod::Clipboard => target.paste(text)?,
+        PasteMethod::Type => {
+            target.type_text(text)?;
+            if doubt.is_some() {
+                target.copy(text)?;
             }
+        }
+    }
+    doubt.map_or(Ok(()), |error| Err(error.to_string()))
+}
+
+struct FrontmostTarget {
+    enigo: Enigo,
+    /// Waited out once, before the first attempt.
+    delay_ms: u64,
+}
+
+impl FrontmostTarget {
+    fn take_delay(&mut self) -> Duration {
+        Duration::from_millis(std::mem::take(&mut self.delay_ms))
+    }
+}
+
+impl InsertTarget for FrontmostTarget {
+    fn keys_blocked(&self) -> bool {
+        permissions::sent_keys_blocked()
+    }
+
+    fn has_window(&self) -> bool {
+        let (app, process) =
+            crate::main_thread::on_main(|| (frontmost::bundle_id(), frontmost::current().process));
+        let window_on_screen = frontmost::has_window_on_screen(process);
+        tracing::info!(
+            app = app.as_deref().unwrap_or("unknown"),
+            window_on_screen,
+            "App in front for the dictation"
+        );
+        window_on_screen
+    }
+
+    fn set_selected_text(&mut self, text: &str) -> bool {
+        thread::sleep(self.take_delay());
+        let ax = crate::ax_text::set_selected_text(text);
+        let applied = ax_set_applied(&ax);
+        if !applied {
             // Which of the two the target app actually saw is the first
             // question to ask about a paste that did not land.
             tracing::info!(
                 reason = ?ax,
                 "Accessibility insert did not apply; falling back to Cmd+V"
             );
-            paste_via_cmd_v(text, 0, &mut enigo)?;
         }
-        PasteMethod::Clipboard => {
-            paste_via_cmd_v(text, delay_ms, &mut enigo)?;
-        }
-        PasteMethod::Type => {
-            thread::sleep(Duration::from_millis(delay_ms));
-
-            enigo
-                .text(text)
-                .map_err(|e| format!("Simulated typing: {e}"))?;
-        }
+        applied
     }
 
-    Ok(())
+    fn paste(&mut self, text: &str) -> Result<(), String> {
+        let delay = self.take_delay();
+        paste_via_cmd_v(text, delay, &mut self.enigo)
+    }
+
+    fn paste_and_keep(&mut self, text: &str) -> Result<(), String> {
+        copy_text(text)?;
+        thread::sleep(self.take_delay());
+        send_paste_keys(&mut self.enigo)
+    }
+
+    fn type_text(&mut self, text: &str) -> Result<(), String> {
+        thread::sleep(self.take_delay());
+        self.enigo
+            .text(text)
+            .map_err(|e| format!("Simulated typing: {e}"))
+    }
+
+    fn copy(&mut self, text: &str) -> Result<(), String> {
+        copy_text(text)
+    }
 }
 
 /// The text the user has on the clipboard, when it holds some. The previous
@@ -230,7 +321,7 @@ impl PasteboardSnapshot {
     }
 }
 
-fn paste_via_cmd_v(text: &str, delay_ms: u64, enigo: &mut Enigo) -> Result<(), String> {
+fn paste_via_cmd_v(text: &str, delay: Duration, enigo: &mut Enigo) -> Result<(), String> {
     // Snapshot before arboard clears the board. Register the restore
     // immediately so an overlapping paste during verify/⌘V keeps the
     // pre-burst clipboard, not the transcription.
@@ -254,7 +345,7 @@ fn paste_via_cmd_v(text: &str, delay_ms: u64, enigo: &mut Enigo) -> Result<(), S
         );
     }
 
-    thread::sleep(Duration::from_millis(delay_ms));
+    thread::sleep(delay);
 
     let paste_result = send_paste_keys(enigo);
     // The pasteboard already holds the transcription, whether ⌘V landed or
@@ -627,6 +718,127 @@ mod tests {
         assert!(ax_set_applied(&Ok(true)));
         assert!(!ax_set_applied(&Ok(false)));
         assert!(!ax_set_applied(&Err("nope".into())));
+    }
+
+    #[derive(Default)]
+    struct FakeTarget {
+        keys_blocked: bool,
+        no_window: bool,
+        takes_selected_text: bool,
+        copy_fails: bool,
+        done: Vec<&'static str>,
+    }
+
+    impl InsertTarget for FakeTarget {
+        fn keys_blocked(&self) -> bool {
+            self.keys_blocked
+        }
+        fn has_window(&self) -> bool {
+            !self.no_window
+        }
+        fn set_selected_text(&mut self, _text: &str) -> bool {
+            self.done.push("set selected text");
+            self.takes_selected_text
+        }
+        fn paste(&mut self, _text: &str) -> Result<(), String> {
+            self.done.push("paste");
+            Ok(())
+        }
+        fn paste_and_keep(&mut self, _text: &str) -> Result<(), String> {
+            self.done.push("paste and keep");
+            Ok(())
+        }
+        fn type_text(&mut self, _text: &str) -> Result<(), String> {
+            self.done.push("type");
+            Ok(())
+        }
+        fn copy(&mut self, _text: &str) -> Result<(), String> {
+            self.done.push("copy");
+            if self.copy_fails {
+                return Err("no pasteboard".into());
+            }
+            Ok(())
+        }
+    }
+
+    // SOU-447 AC1, AC6
+    #[test]
+    fn a_paste_macos_does_not_block_gives_the_clipboard_back_and_says_nothing() {
+        for (method, done) in [
+            (PasteMethod::Clipboard, vec!["paste"]),
+            (PasteMethod::Ax, vec!["set selected text", "paste"]),
+            (PasteMethod::Type, vec!["type"]),
+        ] {
+            let mut target = FakeTarget::default();
+            assert_eq!(insert("hello", method, &mut target), Ok(()), "{method:?}");
+            assert_eq!(target.done, done, "{method:?}");
+        }
+    }
+
+    // SOU-447 AC3, AC5
+    #[test]
+    fn a_paste_macos_may_block_is_sent_and_its_text_stays_on_the_clipboard() {
+        for (method, done) in [
+            (PasteMethod::Clipboard, vec!["paste and keep"]),
+            (PasteMethod::Ax, vec!["set selected text", "paste and keep"]),
+            (PasteMethod::Type, vec!["type", "copy"]),
+        ] {
+            let mut target = FakeTarget {
+                keys_blocked: true,
+                ..Default::default()
+            };
+            assert_eq!(
+                insert("hello", method, &mut target),
+                Err(PASTE_UNCONFIRMED_ERROR.to_string()),
+                "{method:?}"
+            );
+            assert_eq!(target.done, done, "{method:?}");
+        }
+    }
+
+    #[test]
+    fn a_text_sent_to_an_app_without_a_window_stays_on_the_clipboard() {
+        for (method, done) in [
+            (PasteMethod::Clipboard, vec!["paste and keep"]),
+            (PasteMethod::Ax, vec!["set selected text", "paste and keep"]),
+            (PasteMethod::Type, vec!["type", "copy"]),
+        ] {
+            let mut target = FakeTarget {
+                no_window: true,
+                ..Default::default()
+            };
+            assert_eq!(
+                insert("hello", method, &mut target),
+                Err(PASTE_NO_WINDOW_ERROR.to_string()),
+                "{method:?}"
+            );
+            assert_eq!(target.done, done, "{method:?}");
+        }
+    }
+
+    // SOU-447 AC7
+    #[test]
+    fn a_text_the_field_took_needs_no_keys() {
+        let mut target = FakeTarget {
+            keys_blocked: true,
+            takes_selected_text: true,
+            ..Default::default()
+        };
+        assert_eq!(insert("hello", PasteMethod::Ax, &mut target), Ok(()));
+        assert_eq!(target.done, ["set selected text"]);
+    }
+
+    #[test]
+    fn a_failed_copy_is_not_reported_as_a_text_on_the_clipboard() {
+        let mut target = FakeTarget {
+            keys_blocked: true,
+            copy_fails: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            insert("hello", PasteMethod::Type, &mut target),
+            Err("no pasteboard".to_string())
+        );
     }
 
     #[test]

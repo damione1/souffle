@@ -83,6 +83,9 @@
         },
         {
           "p": "Odmowa wyłącza tylko funkcję, która wymaga danego uprawnienia. Bez uprawnienia Dźwięk systemowy spotkanie nadal nagrywa Twój mikrofon, a transkrypcja ma oznaczenie <em>Tylko mikrofon</em>. Bez uprawnienia Dostępność podyktowany tekst trafia do schowka, zamiast się wkleić, a skrót z jednym klawiszem nie działa. Klasyczne skróty z klawiszem modyfikującym działają nadal."
+        },
+        {
+          "p": "Od macOS 27.3 uprawnienie Dostępność dla aplikacji takiej jak Soufflé nosi w Ustawieniach systemowych nazwę <strong>Obejście ochrony systemowej i aplikacji</strong>. Jeśli macOS zgłosi, że blokuje wklejanie, tekst pozostaje też w schowku, a powiadomienie podpowiada, które ustawienie sprawdzić."
         }
       ]
     },

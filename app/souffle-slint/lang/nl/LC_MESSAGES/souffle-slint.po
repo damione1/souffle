@@ -528,9 +528,13 @@ msgstr "Dit model verstaat geen Nederlands."
 msgid "onboarding.shortcut.instructions"
 msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Esc annuleert."
 
-#: ui/onboarding_view.slint:475
+#: ui/components/accessibility_text.slint:44
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr "Automatisch plakken heeft Toegankelijkheid nodig en die toestemming ontbreekt nog. Je dictaat komt in de geschiedenis te staan."
+
+#: ui/components/accessibility_text.slint:47
+msgid "home.paste.overrideDenied"
+msgstr "Plakken mislukt: Soufflé heeft de toestemming “Opheffing systeem- en appbeveiliging” niet. De tekst is naar het klembord gekopieerd."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -650,7 +654,15 @@ msgstr "Bewaar alias"
 msgid "dictionary.alias.save"
 msgstr "Bewaar"
 
-#: ui/components/error_labels.slint:5
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "De actieve app had geen venster op het scherm, dus de tekst is misschien niet aangekomen. Hij is naar het klembord gekopieerd: klik waar hij moet komen en druk op ⌘V."
+
+#: ui/components/error_labels.slint:10
+msgid "home.paste.unconfirmed"
+msgstr "macOS heeft het plakken misschien geblokkeerd. De tekst is naar het klembord gekopieerd: druk op ⌘V als hij niet is aangekomen. Controleer daarna Soufflé via Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging."
+
+#: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
 msgstr "Plakken mislukt: Soufflé heeft geen toestemming voor Toegankelijkheid. De tekst is naar het klembord gekopieerd."
 
@@ -1937,6 +1949,10 @@ msgstr "Wacht tot het model is geladen."
 msgid "update.blocked.unloading"
 msgstr "Wacht tot het model is vrijgegeven."
 
+#: ui/components/accessibility_text.slint:7
+msgid "permissions.override"
+msgstr "Opheffing systeem- en appbeveiliging"
+
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
@@ -2106,9 +2122,13 @@ msgstr "Voeg toe"
 msgid "settings.permissionsDialog.title"
 msgstr "macOS-toestemmingen"
 
-#: ui/components/settings/settings_permissions_dialog.slint:21
+#: ui/components/accessibility_text.slint:36
 msgid "settings.permissionsDialog.description"
 msgstr "Controleer elke toestemming. Herstellen zet alleen de vermelding bij Toegankelijkheid terug en vraagt daarna opnieuw om toegang."
+
+#: ui/components/accessibility_text.slint:39
+msgid "settings.interface.shortcutOverride"
+msgstr "Je sneltoets met één toets werkt pas als je de toestemming “Opheffing systeem- en appbeveiliging” hebt gegeven."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2200,9 +2220,13 @@ msgstr "Houd ingedrukt om op te nemen, laat los om te stoppen."
 msgid "settings.interface.shortcutRecording"
 msgstr "Rond de opname af voordat je sneltoetsen wijzigt."
 
-#: ui/components/settings/interface_section.slint:310
+#: ui/components/accessibility_text.slint:40
 msgid "settings.interface.shortcutPermission"
 msgstr "Je sneltoets met één toets werkt pas als je toestemming voor Toegankelijkheid hebt gegeven."
+
+#: ui/components/accessibility_text.slint:43
+msgid "onboarding.shortcut.needsOverride"
+msgstr "Zonder de toestemming “Opheffing systeem- en appbeveiliging” komt je dictaat in de geschiedenis en wordt het niet geplakt."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -2969,6 +2993,10 @@ msgstr "Soufflé is up-to-date."
 msgid "settings.about.checkFailed"
 msgstr "Kan niet zoeken naar updates: {}"
 
+#: ui/components/settings/about_section.slint:37
+msgid "settings.about.needsNewerMacos"
+msgstr "Versie {} vereist macOS {} of nieuwer. De geïnstalleerde versie blijft werken."
+
 #: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "Versie {} is beschikbaar."
@@ -3506,9 +3534,13 @@ msgstr "Microfoon"
 msgid "permissions.systemAudio"
 msgstr "Systeemaudio"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/accessibility_text.slint:8
 msgid "permissions.accessibility"
 msgstr "Toegankelijkheid"
+
+#: ui/components/accessibility_text.slint:11
+msgid "permissions.override.denied"
+msgstr "Toegang geweigerd? Open Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging."
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3539,9 +3571,13 @@ msgstr "Open Instellingen"
 msgid "permissions.allow"
 msgstr "Sta toe"
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/accessibility_text.slint:12
 msgid "permissions.accessibilityDenied"
 msgstr "Toegankelijkheid geweigerd? Open Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
+
+#: ui/components/accessibility_text.slint:15
+msgid "permissions.override.enable"
+msgstr "Sta Soufflé toe via Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3551,25 +3587,41 @@ msgstr "Geweigerd. Geef toestemming in Systeeminstellingen en start Soufflé opn
 msgid "permissions.noMicrophone"
 msgstr "Geen microfoon gevonden."
 
-#: ui/components/onboarding/permissions_step.slint:60
+#: ui/components/accessibility_text.slint:28
 msgid "permissions.repairUnneeded"
 msgstr "Toegankelijkheid werkt, er hoeft niets te worden hersteld."
 
-#: ui/components/onboarding/permissions_step.slint:61
+#: ui/components/accessibility_text.slint:31
+msgid "permissions.override.duplicateInstall"
+msgstr "Er is een andere kopie van Soufflé geïnstalleerd ({}). macOS kan de toestemming “Opheffing systeem- en appbeveiliging” aan die kopie geven. Verwijder de kopie als je die niet gebruikt."
+
+#: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
 msgstr "Schakel Soufflé in via Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
 
-#: ui/components/onboarding/permissions_step.slint:62
+#: ui/components/accessibility_text.slint:19
+msgid "permissions.override.register"
+msgstr "macOS heeft Soufflé niet opnieuw in de lijst gezet. Voeg de app toe via Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging."
+
+#: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
 msgstr "macOS heeft Soufflé niet opnieuw in de lijst gezet. Voeg de app toe via Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
+
+#: ui/components/accessibility_text.slint:23
+msgid "permissions.override.repairHint"
+msgstr "Blijft het probleem? Herstel de vermelding bij “Opheffing systeem- en appbeveiliging”."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
 msgstr "Toestemming gegeven, start Soufflé opnieuw."
 
-#: ui/components/onboarding/permissions_step.slint:64
+#: ui/components/accessibility_text.slint:24
 msgid "permissions.repairHint"
 msgstr "Blijft het probleem? Herstel de vermelding bij Toegankelijkheid."
+
+#: ui/components/accessibility_text.slint:27
+msgid "permissions.override.repairUnneeded"
+msgstr "Soufflé heeft de toestemming “Opheffing systeem- en appbeveiliging”, er hoeft niets te worden hersteld."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3596,9 +3648,13 @@ msgstr "Start Soufflé opnieuw"
 msgid "permissions.repair"
 msgstr "Herstel"
 
-#: ui/components/onboarding/permissions_step.slint:209
+#: ui/components/accessibility_text.slint:32
 msgid "permissions.duplicateInstall"
 msgstr "Er is een andere kopie van Soufflé geïnstalleerd ({}). macOS kan de toestemming voor Toegankelijkheid aan die kopie geven. Verwijder de kopie als je die niet gebruikt."
+
+#: ui/components/accessibility_text.slint:35
+msgid "settings.permissionsDialog.overrideDescription"
+msgstr "Controleer elke toestemming. Herstellen zet alleen de vermelding bij “Opheffing systeem- en appbeveiliging” terug en vraagt daarna opnieuw om toegang."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

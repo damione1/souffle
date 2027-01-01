@@ -7,6 +7,7 @@ import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
 import { ModelHighlightList, ModelPicker } from "components/model_choice.slint";
 import { ErrorLabels } from "components/error_labels.slint";
+import { AccessibilityText } from "components/accessibility_text.slint";
 import { ClosedSettingsPicker, SettingsOptions } from "components/settings/settings_options.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
 import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
@@ -502,7 +503,7 @@ export component OnboardingView inherits Rectangle {
 
                                 if !root.accessibility-granted: BannerAlert {
                                     severity: AlertSeverity.warning;
-                                    message: @tr("onboarding.shortcut.needsAccessibility");
+                                    message: AccessibilityText.paste-waits();
                                     CompactButton {
                                         text: @tr("onboarding.reviewPermissions");
                                         activated => { root.review-accessibility-requested(); }

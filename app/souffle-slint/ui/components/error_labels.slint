@@ -1,8 +1,16 @@
+import { AccessibilityText } from "accessibility_text.slint";
+
 // Rust reports these errors as codes. Any other text shows as it is.
 export global ErrorLabels {
     public pure function message(error: string) -> string {
         if error == "PASTE_ACCESSIBILITY_MISSING" {
-            return @tr("home.paste.permissionDenied");
+            return AccessibilityText.paste-denied();
+        }
+        if error == "PASTE_UNCONFIRMED" {
+            return @tr("home.paste.unconfirmed");
+        }
+        if error == "PASTE_NO_WINDOW" {
+            return @tr("home.paste.noWindow");
         }
         if error == "PASTE_FAILED_COPIED" {
             return @tr("home.paste.copied");

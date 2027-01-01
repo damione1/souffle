@@ -36,8 +36,8 @@
 #                     refuses on --debug, matching run-nightly.sh's own
 #                     "no notarization needed for local builds" note)
 #   --sign-updater   also produce the signed update artifact (.tar.gz +
-#                     .tar.gz.sig) and latest.json for the GitHub release
-#                     (needs TAURI_SIGNING_PRIVATE_KEY[_PASSWORD])
+#                     .tar.gz.sig), updates.json and latest.json for the
+#                     GitHub release (needs TAURI_SIGNING_PRIVATE_KEY[_PASSWORD])
 #
 # Env:
 #   APPLE_SIGNING_IDENTITY   Developer ID Application identity (falls back to
@@ -332,8 +332,7 @@ fi
 
 # ---------------------------------------------------------------------------
 # Update artifact (release builds only): .tar.gz + minisign signature +
-# latest.json, same format native::updater.rs verifies and the same
-# manifest shape tauri-plugin-updater's endpoint used to serve.
+# updates.json and latest.json (see update_manifests.py).
 # ---------------------------------------------------------------------------
 
 if [[ "$sign_updater" -eq 1 ]]; then
@@ -375,20 +374,9 @@ if [[ "$sign_updater" -eq 1 ]]; then
     minisign -S -s "$key_file" -m "$tar_path" -x "${tar_path}.sig" <<< ""
   fi
 
-  sig_b64="$(base64 -i "${tar_path}.sig")"
-  notes="$(git tag -l --format='%(contents)' "v${app_version}" 2>/dev/null || true)"
-  cat > "${update_dir}/latest.json" <<JSON
-{
-  "version": "${app_version}",
-  "notes": $(printf '%s' "$notes" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))'),
-  "pub_date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "platforms": {
-    "darwin-aarch64": {
-      "signature": "${sig_b64}",
-      "url": "https://github.com/damione1/souffle/releases/download/v${app_version}/$(basename "$tar_path")"
-    }
-  }
-}
-JSON
-  echo "Update artifact + latest.json ready in $update_dir"
+  notes_file="$(mktemp)"
+  trap 'rm -f "$key_file" "$notes_file"' EXIT
+  git tag -l --format='%(contents)' "v${app_version}" > "$notes_file" 2>/dev/null || true
+  ./scripts/update_manifests.py write "$app_dir" "$tar_path" "$notes_file"
+  echo "Update artifact, updates.json and latest.json ready in $update_dir"
 fi

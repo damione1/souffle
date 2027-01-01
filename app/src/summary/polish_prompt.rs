@@ -638,8 +638,8 @@ mod tests {
     const ENGLISH: &str =
         "their going to deploy the new version tonight so dont touch the database";
     const SPANISH: &str = "no quiero que borres este archivo antes de la reunión";
-    /// The recognizer has no clear answer for this one.
-    const DOUBTFUL: &str = "ok super merci Thomas";
+    /// The recognizer has no clear answer for this one, on macOS 15 nor 27.
+    const DOUBTFUL: &str = "ok Thomas super weekend";
 
     /// Answers every generation with `answer` and hands back the requests.
     fn fake_ollama(answer: String) -> (String, Receiver<serde_json::Value>) {
@@ -1239,7 +1239,7 @@ mod tests {
         }
     }
 
-    /// SOU-357: "non merci" is read as Italian without a doubt.
+    /// SOU-357: macOS 27 reads "non merci" as Italian without a doubt.
     #[tokio::test]
     async fn three_words_or_fewer_go_out_as_heard_whatever_the_language() {
         for text in [

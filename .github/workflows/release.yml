@@ -111,6 +111,12 @@ jobs:
           # The updater reads annotated tag notes, not the merge commit message.
           fetch-depth: 0
 
+      # This job can be run again long after the release is public.
+      - name: Stop unless the release is still a draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/ci/require-draft.sh "${GITHUB_REF_NAME}"
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -176,36 +182,47 @@ jobs:
           fi
           ./scripts/bundle-macos.sh --dmg --sign-updater "${notarize_flag[@]}"
 
+      # Installed copies obey these files. A wrong one can leave people without
+      # Soufflé, and nothing can call it back.
+      - name: Check what installed versions will be offered
+        run: ./scripts/update_manifests.py check "app/target/release/bundle/macos/Soufflé.app" app/target/release/bundle/updater
+
       - name: Upload release assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          ./scripts/ci/require-draft.sh "${GITHUB_REF_NAME}"
           gh release upload "${GITHUB_REF_NAME}" \
             "app/target/release/bundle/dmg/Soufflé.dmg" \
             "app/target/release/bundle/updater/"*.tar.gz \
             "app/target/release/bundle/updater/"*.tar.gz.sig \
+            "app/target/release/bundle/updater/updates.json" \
             "app/target/release/bundle/updater/latest.json" \
             --clobber
 
-      # The in-app updater downloads exactly the URL latest.json names. GitHub
+      # The in-app updater downloads exactly the URL these files name. GitHub
       # renames assets on upload (non-ASCII is rewritten), so a manifest
       # pointing at the pre-upload file name 404s for every user (v0.16.0 to
       # v0.16.2). The release is still a draft here, so the public URL cannot
       # be fetched yet; check the name against the uploaded assets instead.
-      - name: Check latest.json points at an uploaded asset
+      - name: Check the update files point at an uploaded asset
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          url="$(jq -r '.platforms["darwin-aarch64"].url' app/target/release/bundle/updater/latest.json)"
           expected_prefix="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/"
-          if [[ "$url" != "${expected_prefix}"* ]]; then
-            echo "::error::latest.json url '$url' is not under ${expected_prefix}"
-            exit 1
-          fi
-          asset="${url#"$expected_prefix"}"
-          if ! gh release view "${GITHUB_REF_NAME}" --json assets -q '.assets[].name' | grep -qxF "$asset"; then
-            echo "::error::latest.json points at '$asset', which is not an asset of ${GITHUB_REF_NAME}"
-            gh release view "${GITHUB_REF_NAME}" --json assets -q '.assets[].name'
-            exit 1
-          fi
-          echo "latest.json -> $asset (uploaded)"
+          assets="$(gh release view "${GITHUB_REF_NAME}" --json assets -q '.assets[].name')"
+          for file in updates.json latest.json; do
+            url="$(jq -r '.platforms["darwin-aarch64"].url' "app/target/release/bundle/updater/$file")"
+            if [[ "$url" != "${expected_prefix}"* ]]; then
+              echo "::error::$file url '$url' is not under ${expected_prefix}"
+              exit 1
+            fi
+            asset="${url#"$expected_prefix"}"
+            for name in "$file" "$asset"; do
+              if ! grep -qxF "$name" <<< "$assets"; then
+                echo "::error::$file or '$asset' is not an asset of ${GITHUB_REF_NAME}: $assets"
+                exit 1
+              fi
+            done
+            echo "$file -> $asset (uploaded)"
+          done

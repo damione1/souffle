@@ -16,7 +16,8 @@ use crate::{
 };
 use souffle_lib::app_events::UpdatePhase as LibUpdatePhase;
 use souffle_lib::commands::updater::{InstallBlockReason, UpdateDownloadStatus};
-use souffle_lib::update_check::UpdateCheckResult;
+use souffle_lib::platform::MacosVersion;
+use souffle_lib::update_check::{ReleaseStanding, UpdateCheckResult};
 
 pub fn update_phase_to_slint(phase: LibUpdatePhase) -> UpdatePhase {
     match phase {
@@ -94,6 +95,11 @@ pub enum UpdateRow {
     CheckFailed {
         error: String,
     },
+    /// `version` exists, and this Mac cannot open it.
+    NeedsNewerMacos {
+        version: String,
+        minimum: MacosVersion,
+    },
     Available {
         version: String,
     },
@@ -122,7 +128,8 @@ impl UpdateRow {
     pub fn version(&self) -> Option<&str> {
         match self {
             Self::Unchecked | Self::Checking | Self::UpToDate | Self::CheckFailed { .. } => None,
-            Self::Available { version }
+            Self::NeedsNewerMacos { version, .. }
+            | Self::Available { version }
             | Self::Downloading { version, .. }
             | Self::Ready { version, .. }
             | Self::Installing { version }
@@ -145,9 +152,10 @@ pub enum UpdateRowClick {
 
 pub fn update_row_click(row: &UpdateRow) -> UpdateRowClick {
     match row {
-        UpdateRow::Unchecked | UpdateRow::UpToDate | UpdateRow::CheckFailed { .. } => {
-            UpdateRowClick::Check
-        }
+        UpdateRow::Unchecked
+        | UpdateRow::UpToDate
+        | UpdateRow::CheckFailed { .. }
+        | UpdateRow::NeedsNewerMacos { .. } => UpdateRowClick::Check,
         UpdateRow::Available { .. } | UpdateRow::Failed { .. } => UpdateRowClick::Download,
         UpdateRow::Ready { version, .. } => UpdateRowClick::Install {
             version: version.clone(),
@@ -194,9 +202,15 @@ pub fn update_row_from_check(
     if let Some(error) = result.check_error {
         return UpdateRow::CheckFailed { error };
     }
-    match result.latest_version.filter(|_| result.update_available) {
-        Some(version) => row_for_available(version, download),
-        None => UpdateRow::UpToDate,
+    let (Some(version), Some(standing)) = (result.latest_version, result.standing) else {
+        return UpdateRow::UpToDate;
+    };
+    match standing {
+        ReleaseStanding::UpToDate => UpdateRow::UpToDate,
+        ReleaseStanding::Available => row_for_available(version, download),
+        ReleaseStanding::NeedsNewerMacos { minimum } => {
+            UpdateRow::NeedsNewerMacos { version, minimum }
+        }
     }
 }
 
@@ -212,6 +226,7 @@ pub fn update_row_after_announcement(
         UpdateRow::Unchecked
         | UpdateRow::UpToDate
         | UpdateRow::CheckFailed { .. }
+        | UpdateRow::NeedsNewerMacos { .. }
         | UpdateRow::Available { .. } => Some(row_for_available(version, download)),
         UpdateRow::Checking
         | UpdateRow::Downloading { .. }
@@ -234,6 +249,7 @@ pub fn update_row_with_progress(
         | UpdateRow::Checking
         | UpdateRow::UpToDate
         | UpdateRow::CheckFailed { .. }
+        | UpdateRow::NeedsNewerMacos { .. }
         | UpdateRow::Available { .. }
         | UpdateRow::Ready { .. }
         | UpdateRow::Installing { .. }
@@ -294,6 +310,7 @@ pub fn should_auto_install(row: &UpdateRow) -> bool {
         | UpdateRow::Checking
         | UpdateRow::UpToDate
         | UpdateRow::CheckFailed { .. }
+        | UpdateRow::NeedsNewerMacos { .. }
         | UpdateRow::Available { .. }
         | UpdateRow::Downloading { .. }
         | UpdateRow::Installing { .. }
@@ -312,6 +329,9 @@ pub fn project_update_row(window: &MainWindow, row: &UpdateRow) {
         UpdateRow::UpToDate => (UpdateRowStatus::UpToDate, &none, &none, None, None),
         UpdateRow::CheckFailed { error } => {
             (UpdateRowStatus::CheckFailed, &none, error, None, None)
+        }
+        UpdateRow::NeedsNewerMacos { version, .. } => {
+            (UpdateRowStatus::NeedsNewerMacos, version, &none, None, None)
         }
         UpdateRow::Available { version } => {
             (UpdateRowStatus::Available, version, &none, None, None)
@@ -332,6 +352,12 @@ pub fn project_update_row(window: &MainWindow, row: &UpdateRow) {
     window.set_settings_update_row(status);
     window.set_settings_update_version(version.as_str().into());
     window.set_settings_update_error(error.as_str().into());
+    let minimum = if let UpdateRow::NeedsNewerMacos { minimum, .. } = row {
+        minimum.to_string()
+    } else {
+        String::new()
+    };
+    window.set_settings_update_minimum_macos(minimum.into());
     window.set_settings_update_has_progress(percent.is_some());
     window.set_settings_update_progress(percent.map_or(0, i32::from));
     window.set_settings_update_blocked(blocked.is_some());
@@ -429,11 +455,15 @@ mod tests {
         }
     }
 
-    fn check(available: bool, latest: Option<&str>, error: Option<&str>) -> UpdateCheckResult {
+    fn check(
+        standing: Option<ReleaseStanding>,
+        latest: Option<&str>,
+        error: Option<&str>,
+    ) -> UpdateCheckResult {
         UpdateCheckResult {
             current_version: "0.16.1".into(),
             latest_version: latest.map(str::to_owned),
-            update_available: available,
+            standing,
             release_notes: None,
             release_url: None,
             check_error: error.map(str::to_owned),
@@ -494,19 +524,54 @@ mod tests {
     }
 
     #[test]
+    fn a_version_this_mac_cannot_open_is_checked_again_and_never_downloaded() {
+        let row = UpdateRow::NeedsNewerMacos {
+            version: "0.16.2".into(),
+            minimum: "15.0".parse().unwrap(),
+        };
+        assert_eq!(update_row_click(&row), UpdateRowClick::Check);
+        assert!(!should_auto_install(&row));
+    }
+
+    #[test]
     fn a_check_result_maps_to_up_to_date_available_or_failed() {
         let idle = status(LibUpdatePhase::Idle);
         assert_eq!(
-            update_row_from_check(Ok(check(true, Some("0.16.2"), None)), &idle),
+            update_row_from_check(
+                Ok(check(
+                    Some(ReleaseStanding::Available),
+                    Some("0.16.2"),
+                    None
+                )),
+                &idle
+            ),
             available()
         );
         assert_eq!(
-            update_row_from_check(Ok(check(false, Some("0.16.1"), None)), &idle),
+            update_row_from_check(
+                Ok(check(Some(ReleaseStanding::UpToDate), Some("0.16.1"), None)),
+                &idle
+            ),
             UpdateRow::UpToDate
+        );
+        let minimum = "15.0".parse().unwrap();
+        assert_eq!(
+            update_row_from_check(
+                Ok(check(
+                    Some(ReleaseStanding::NeedsNewerMacos { minimum }),
+                    Some("0.16.2"),
+                    None
+                )),
+                &idle
+            ),
+            UpdateRow::NeedsNewerMacos {
+                version: "0.16.2".into(),
+                minimum
+            }
         );
         assert_eq!(
             update_row_from_check(
-                Ok(check(false, None, Some("GitHub returned HTTP 403"))),
+                Ok(check(None, None, Some("GitHub returned HTTP 403"))),
                 &idle
             ),
             UpdateRow::CheckFailed {
@@ -526,7 +591,14 @@ mod tests {
         let mut ready = status(LibUpdatePhase::Ready);
         ready.version = Some("0.16.2".into());
         assert_eq!(
-            update_row_from_check(Ok(check(true, Some("0.16.2"), None)), &ready),
+            update_row_from_check(
+                Ok(check(
+                    Some(ReleaseStanding::Available),
+                    Some("0.16.2"),
+                    None
+                )),
+                &ready
+            ),
             UpdateRow::Ready {
                 version: "0.16.2".into(),
                 blocked: None
@@ -534,7 +606,14 @@ mod tests {
         );
         let failed = status(LibUpdatePhase::Failed);
         assert_eq!(
-            update_row_from_check(Ok(check(true, Some("0.16.2"), None)), &failed),
+            update_row_from_check(
+                Ok(check(
+                    Some(ReleaseStanding::Available),
+                    Some("0.16.2"),
+                    None
+                )),
+                &failed
+            ),
             available()
         );
     }

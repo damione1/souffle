@@ -90,6 +90,22 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Kopiert. Drücke ⌘V",
             body: "Für das automatische Einsetzen ist die Berechtigung „Bedienungshilfen“ nötig. Dein Diktat wurde im Verlauf gesichert.",
         },
+        paste_override_missing: Notice {
+            title: "Kopiert. Drücke ⌘V",
+            body: "Für das automatische Einsetzen ist die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“ nötig.",
+        },
+        paste_override_missing_saved: Notice {
+            title: "Kopiert. Drücke ⌘V",
+            body: "Für das automatische Einsetzen ist die Berechtigung „Umgehen von Schutzfunktionen für System und Apps“ nötig. Dein Diktat wurde im Verlauf gesichert.",
+        },
+        paste_unconfirmed: Notice {
+            title: "Einsetzen vielleicht blockiert",
+            body: "Falls der Text nicht angekommen ist, drücke ⌘V: Er wurde kopiert. Prüfe dann Soufflé unter Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps.",
+        },
+        paste_no_window: Notice {
+            title: "Text vielleicht nicht angekommen",
+            body: "Die aktive App hat kein Fenster auf dem Bildschirm. Klicke dorthin, wo der Text stehen soll, und drücke ⌘V: Er wurde kopiert.",
+        },
         paste_failed: Notice {
             title: "Einsetzen fehlgeschlagen",
             body: "Das letzte Diktat konnte nicht automatisch eingesetzt werden.",
