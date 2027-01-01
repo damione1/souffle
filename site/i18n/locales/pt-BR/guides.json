@@ -42,9 +42,9 @@
   "meetings": {
     "title": "Transcrever reuniões no Mac, sem bot",
     "description": "Grave o microfone e o áudio do sistema, transcreva a reunião localmente e separe Eu e Outros. Nenhum bot entra na chamada.",
-    "intro": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. A captura dos outros participantes exige macOS 14.4 ou posterior. Cohere, Parakeet, Whisper, Kyutai, GigaAM e Apple Speech, quando disponível, separam Eu de Outros: isso distingue o microfone do áudio do sistema, sem identificar cada pessoa pelo nome.",
+    "intro": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Cohere, Parakeet, Whisper, Kyutai, GigaAM e Apple Speech, quando disponível, separam Eu de Outros: isso distingue o microfone do áudio do sistema, sem identificar cada pessoa pelo nome.",
     "steps": [
-      "Use macOS 14.4 ou posterior para capturar o áudio do sistema e conceda a permissão correspondente. Para uma reunião em português, escolha Cohere, Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
+      "Conceda a permissão para capturar o áudio do sistema. Para uma reunião em português, escolha Cohere, Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
       "Inicie uma reunião na tela inicial ou a partir de um evento do calendário. Confira se o áudio do sistema está ativo; Somente microfone significa que os outros participantes não estão sendo capturados.",
       "Pare a reunião e revise a transcrição. Use “Retomar” para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
     ]
@@ -88,6 +88,28 @@
       "Use Ajustes → Sistema → Dados para mostrar a pasta ou exportar tudo. Faça backup da pasta de dados antes de movê-la ou apagá-la.",
       "Exporte uma reunião para obter uma única transcrição ou use a exportação completa para levar tudo. Conecte um cliente MCP só quando quiser dar a ele acesso às suas transcrições locais."
     ]
+  },
+  "macos-permissions": {
+    "title": "Permitir que o Soufflé cole no macOS 27.3",
+    "description": "Como deixar o Soufflé colar seu texto no macOS 27.3, tela por tela. Depois, o que o aviso do macOS significa e como conferir o que o Soufflé faz.",
+    "intro": "Desde o macOS 27.3, o macOS pede sua permissão antes que o Soufflé possa colar o texto por você. Veja como dar essa permissão, em cinco passos.",
+    "stepsTitle": "O que fazer",
+    "before": "O aviso preocupa você? Leia antes <a href=\"#macos-why\">por que o macOS mostra esse aviso</a>, <a href=\"#macos-reads\">o que o Soufflé lê</a> e <a href=\"#macos-checks\">como conferir</a>.",
+    "steps": [
+      "Abra Ajustes do Sistema > Privacidade e Segurança > <strong>Ignorar Proteção do Sistema e dos Apps</strong>.",
+      "Clique em <strong>+</strong> e depois em <strong>Soufflé</strong>. Se ele não aparecer, clique em <strong>Escolher App…</strong> e selecione o Soufflé na pasta Aplicativos.",
+      "Clique em <strong>Ignorar Proteções do Sistema</strong>, à esquerda. O botão azul só dá um acesso limitado.",
+      "O macOS mostra cinco avisos. Clique em <strong>OK</strong> em cada linha e depois em <strong>Permitir Anulação da Proteção do Sistema e dos Apps</strong>, na parte de baixo.",
+      "Encerre o Soufflé e abra-o de novo. Confira se <strong>Colar automaticamente após o ditado</strong> está ativado em Ajustes → Interface. Dite uma frase: o texto aparece sozinho no seu app."
+    ],
+    "shotAlts": [
+      "",
+      "O menu do botão +, com o Soufflé entre as solicitações recentes.",
+      "A janela do macOS com três botões: ignorar as proteções à esquerda, cancelar e escolher apps à direita.",
+      "O aviso do macOS, com um botão OK em cada uma das cinco linhas.",
+      ""
+    ],
+    "after": "As imagens vêm de um Mac em inglês e de uma versão de teste, “Soufflé Nightly”. As fotos e a lista de apps foram removidas da última imagem."
   },
   "obsidian": {
     "title": "Suas reuniões no Obsidian",

@@ -32,7 +32,7 @@
     "language": "Lingua"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Detta e trascrivi le",
       "riunioni, sul tuo Mac."
@@ -250,7 +250,7 @@
       },
       {
         "q": "Un bot entra nelle mie riunioni?",
-        "a": "No. Da macOS 14.4 in poi, Soufflé registra l'audio del tuo Mac, qualunque sia l'app per le chiamate. Nelle versioni precedenti registra solo il tuo microfono. Avvisa gli altri che stai registrando."
+        "a": "No. Soufflé registra l'audio del tuo Mac, qualunque sia l'app per le chiamate. Avvisa gli altri che stai registrando."
       },
       {
         "q": "In quali lingue posso parlare?",
@@ -279,7 +279,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ per la dettatura, 14.4+ per acquisire<br>le voci degli altri partecipanti"
+        "v": "15 o versioni successive"
       },
       {
         "k": "Disco",

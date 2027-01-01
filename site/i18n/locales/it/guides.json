@@ -44,7 +44,7 @@
     "description": "Trascrivi le riunioni in locale sul Mac: microfono e audio di sistema, voci Io e Altri separate, nessun bot nella chiamata e sessioni da riprendere.",
     "intro": "Soufflé trascrive le riunioni sul Mac senza far entrare nessun bot nella chiamata: unisce il tuo microfono all'audio riprodotto dal Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere e, se disponibile, Apple Speech separano “Io” da “Altri”. La distinzione riguarda microfono e audio di sistema: non identifica per nome chi partecipa a distanza.",
     "steps": [
-      "Per acquisire l'audio di sistema usa macOS 14.4 o versioni successive e concedi il permesso corrispondente. Per una riunione in italiano scegli Cohere, Parakeet o Whisper. Apple Speech richiede inoltre hardware compatibile con macOS 26 e le risorse linguistiche.",
+      "Concedi il permesso di acquisire l'audio di sistema. Per una riunione in italiano scegli Cohere, Parakeet o Whisper. Apple Speech richiede inoltre hardware compatibile con macOS 26 e le risorse linguistiche.",
       "Avvia una riunione dalla schermata principale o da un evento del calendario. Controlla che l'audio di sistema sia attivo: “Solo microfono” significa che le voci degli altri partecipanti non vengono acquisite.",
       "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
     ]
@@ -88,6 +88,28 @@
       "In Impostazioni → Sistema → Dati puoi mostrare o esportare l'archivio. Fai un backup della cartella dei dati prima di spostarla o eliminarla.",
       "Per una sola trascrizione esporta la riunione; per avere tutto esporta l'archivio. Collega un client MCP solo se vuoi dargli accesso alle trascrizioni locali."
     ]
+  },
+  "macos-permissions": {
+    "title": "Consentire a Soufflé di incollare su macOS 27.3",
+    "description": "Come consentire a Soufflé di incollare il testo su macOS 27.3, schermata per schermata. Poi il significato dell'avviso e come verificare che cosa fa Soufflé.",
+    "intro": "Da macOS 27.3, macOS chiede il tuo permesso prima che Soufflé possa incollare il testo al posto tuo. Ecco come darlo, in cinque passaggi.",
+    "stepsTitle": "Che cosa fare",
+    "before": "L'avviso ti preoccupa? Leggi prima <a href=\"#macos-why\">perché macOS lo mostra</a>, <a href=\"#macos-reads\">che cosa legge Soufflé</a> e <a href=\"#macos-checks\">come verificarlo</a>.",
+    "steps": [
+      "Apri Impostazioni di Sistema > Privacy e sicurezza > <strong>Ignora protezioni di sistema e app</strong>.",
+      "Fai clic su <strong>+</strong>, poi su <strong>Soufflé</strong>. Se non compare, fai clic su <strong>Scegli app…</strong> e seleziona Soufflé nella cartella Applicazioni.",
+      "Fai clic su <strong>Ignora protezioni di sistema</strong>, a sinistra. Il pulsante blu dà solo un accesso limitato.",
+      "macOS mostra cinque avvertenze. Fai clic su <strong>OK</strong> in ogni riga, poi su <strong>Consenti di ignorare le protezioni di sistema e app</strong>, in basso.",
+      "Esci da Soufflé, poi riaprilo. Controlla che <strong>Incolla automaticamente dopo la dettatura</strong> sia attiva in Impostazioni → Interfaccia. Detta una frase: il testo arriva da solo nella tua app."
+    ],
+    "shotAlts": [
+      "",
+      "Il menu del pulsante +, con Soufflé tra le richieste recenti.",
+      "La finestra di macOS con tre pulsanti: ignorare le protezioni a sinistra, annullare e scegliere le app a destra.",
+      "L'avviso di macOS, con un pulsante OK su ognuna delle cinque righe.",
+      ""
+    ],
+    "after": "Le immagini vengono da un Mac in inglese e da una versione di prova, “Soufflé Nightly”. Dall'ultima sono state tolte le foto e l'elenco delle app."
   },
   "obsidian": {
     "title": "Le tue riunioni in Obsidian",

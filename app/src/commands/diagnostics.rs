@@ -52,6 +52,27 @@ pub async fn get_release_notes_for_version(version: String) -> Result<Option<Str
     .map_err(|e| format!("Release notes task failed: {e}"))
 }
 
+/// The website guide to the paste permission of macOS 27.3, in the interface
+/// language. English pages sit at the root, the others under their code.
+fn permission_help_url(locale: crate::i18n::UiLocale) -> String {
+    let directory = if locale == crate::i18n::UiLocale::En {
+        String::new()
+    } else {
+        format!("{}/", locale.code().to_ascii_lowercase())
+    };
+    format!("https://usesouffle.app/{directory}docs/macos-permissions/")
+}
+
+/// Open that guide in the default browser. The address is built here, so no
+/// caller can pass another one.
+pub fn open_permission_help() -> Result<(), String> {
+    std::process::Command::new("open")
+        .arg(permission_help_url(crate::i18n::current()))
+        .spawn()
+        .map_err(|e| format!("Failed to open the permission guide: {e}"))?;
+    Ok(())
+}
+
 /// Open a GitHub release page in the default browser. WKWebView suppresses
 /// new-window navigation for `target="_blank"` links, so a plain `<a>` tag
 /// silently does nothing; this shells out to `open` instead. Restricted to
@@ -66,4 +87,31 @@ pub fn open_release_page(url: String) -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("Failed to open release page: {e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::permission_help_url;
+    use crate::i18n::UiLocale;
+
+    #[test]
+    fn the_permission_guide_opens_in_the_interface_language() {
+        for (locale, directory) in [
+            (UiLocale::En, ""),
+            (UiLocale::Fr, "fr/"),
+            (UiLocale::De, "de/"),
+            (UiLocale::Es, "es/"),
+            (UiLocale::It, "it/"),
+            (UiLocale::PtBr, "pt-br/"),
+            (UiLocale::Nl, "nl/"),
+            (UiLocale::Pl, "pl/"),
+            (UiLocale::Uk, "uk/"),
+            (UiLocale::Ru, "ru/"),
+        ] {
+            assert_eq!(
+                permission_help_url(locale),
+                format!("https://usesouffle.app/{directory}docs/macos-permissions/")
+            );
+        }
+    }
 }

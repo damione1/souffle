@@ -31,12 +31,8 @@
               "Apple Silicon. There is no Intel build."
             ],
             [
-              "macOS 13+",
-              "Dictation, and meetings recorded from your microphone."
-            ],
-            [
-              "macOS 14.4+",
-              "Meetings that also capture the other participants. System-audio capture uses the Core Audio process tap, which does not exist before 14.4. On macOS 13 a meeting still records, and the transcript is labelled <em>Mic only</em>."
+              "macOS 15+",
+              "Dictation, and meetings that also capture the other participants."
             ],
             [
               "Disk",
@@ -65,7 +61,7 @@
             ],
             [
               "System audio",
-              "Captures what the other participants say, without a virtual audio device. Meetings on macOS 14.4+."
+              "Captures what the other participants say, without a virtual audio device."
             ],
             [
               "Accessibility",
@@ -85,7 +81,7 @@
           "p": "Refusing one disables only the feature that needs it. Without System audio a meeting still records your microphone and the transcript is labelled <em>Mic only</em>. Without Accessibility the dictated text is copied to the clipboard instead of being inserted for you, and a single-key shortcut cannot install its event tap; classic modifier shortcuts still work."
         },
         {
-          "p": "From version 27.3, macOS calls the Accessibility permission of an app like Soufflé <strong>System & App Protection Override</strong>. If macOS reports that it blocks the paste, the text also stays on the clipboard and a notification tells you which setting to check."
+          "p": "From version 27.3, macOS calls the Accessibility permission of an app like Soufflé <strong>System & App Protection Override</strong>. If macOS reports that it blocks the paste, the text also stays on the clipboard and a notification tells you which setting to check. <a href=\"/docs/macos-permissions/\">See how to allow it, step by step</a>."
         }
       ]
     },
@@ -121,7 +117,7 @@
           "p": "Optional start and stop sounds confirm the shortcut landed."
         },
         {
-          "p": "<strong>Pause what plays while you dictate</strong>, in Settings → Audio, is off by default. When a dictation starts, it pauses the music or video that plays, unless another app is using the microphone. One second after the end, it checks again: the media resumes only if you have not touched it, if no other app is using the microphone, and if the sound has not moved to the speakers of the Mac. <strong>Also when a meeting starts</strong> does the same for a meeting, unless the app that plays is using the microphone when it starts or ends. A video or webinar you want to record would be paused too. Both need macOS 14.4 or later."
+          "p": "<strong>Pause what plays while you dictate</strong>, in Settings → Audio, is off by default. When a dictation starts, it pauses the music or video that plays, unless another app is using the microphone. One second after the end, it checks again: the media resumes only if you have not touched it, if no other app is using the microphone, and if the sound has not moved to the speakers of the Mac. <strong>Also when a meeting starts</strong> does the same for a meeting, unless the app that plays is using the microphone when it starts or ends. A video or webinar you want to record would be paused too."
         }
       ]
     },
@@ -170,7 +166,7 @@
       "h": "Meetings",
       "blocks": [
         {
-          "p": "A meeting records your microphone and, on macOS 14.4+, system audio. Kyutai, GigaAM, Whisper, Parakeet, Cohere and available Apple Speech keep <em>Me</em> and <em>Them</em> separate. This is source separation, not identification of individual remote speakers. Whisper, Parakeet and Cohere display previews that can be revised before the final text."
+          "p": "A meeting records your microphone and system audio. Kyutai, GigaAM, Whisper, Parakeet, Cohere and available Apple Speech keep <em>Me</em> and <em>Them</em> separate. This is source separation, not identification of individual remote speakers. Whisper, Parakeet and Cohere display previews that can be revised before the final text."
         },
         {
           "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
@@ -442,7 +438,7 @@
         {
           "table": [
             [
-              "huggingface.co",
+              "huggingface.co, hf.co",
               "Downloads your selected speech model on first use. No audio or transcript is sent with that request. Once the model is installed, transcription works offline."
             ],
             [
@@ -450,7 +446,7 @@
               "At launch, about once a day, and whenever you press <em>Check for updates</em>, asks whether a newer release exists, and fetches the release notes for What's new. It sends nothing but the request: no identifier, no account, no usage data. Turn the automatic checks off in Settings → System → About."
             ],
             [
-              "github.com",
+              "github.com, githubusercontent.com",
               "Only if you press <em>Download update</em>: fetches the signed update, which is verified before <em>Install and restart</em> is offered."
             ],
             [
@@ -847,7 +843,7 @@
           "table": [
             [
               "The other participants are missing from the transcript",
-              "System-audio capture needs macOS 14.4 or later and the System audio permission. When it is unavailable the transcript is labelled <em>Mic only</em> and records your microphone alone."
+              "System-audio capture needs the System audio permission. When it is unavailable the transcript is labelled <em>Mic only</em> and records your microphone alone."
             ],
             [
               "A single-key Push to talk shortcut does nothing",
@@ -1484,6 +1480,202 @@
         },
         {
           "p": "The transcription runs on your Mac. The agent then receives the text and can send it to its own AI provider."
+        }
+      ]
+    },
+    {
+      "id": "macos-choices",
+      "h": "Would you rather give less access?",
+      "blocks": [
+        {
+          "p": "You can say no and keep dictating. Here is what works with each choice."
+        },
+        {
+          "table": [
+            [
+              "<strong>No access</strong>",
+              "Dictation works. Soufflé copies the text, and you paste it with ⌘V."
+            ],
+            [
+              "<strong>Choose Apps</strong>",
+              "Soufflé can write in the apps you add, with the <strong>Targeted field</strong> paste method (Settings → Interface → Advanced). Tested in TextEdit and Notes; other apps may refuse. A single-key shortcut does not work."
+            ],
+            [
+              "<strong>Override System Protections</strong>",
+              "This is full access. Automatic paste and dictation with a single key both work."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>To change or remove the access:</strong> in the same setting, select Soufflé and click <strong>−</strong>. You can then add it again with another choice."
+        }
+      ]
+    },
+    {
+      "id": "macos-why",
+      "h": "Why macOS shows this warning",
+      "blocks": [
+        {
+          "p": "macOS tells you it will not be able to protect your data from Soufflé, perhaps while showing your own photos. That is worrying, and it is meant to be. The screen describes what the access would allow an app to do. It does not say that Soufflé has done it."
+        },
+        {
+          "p": "<strong>It is macOS that displays your photos</strong> on that screen. Soufflé has not opened them."
+        },
+        {
+          "p": "To write in another app, a program needs your permission. This setting used to be called <strong>Accessibility</strong>. Since macOS 27.3, that name is reserved for assistive tools, and other apps, Soufflé included, have their own setting."
+        },
+        {
+          "p": "Apple says it wants everyone to understand what such broad access makes possible. If you had allowed Soufflé before the update, your permission still holds. <a href=\"https://support.apple.com/149699\">Read Apple's page</a>"
+        }
+      ]
+    },
+    {
+      "id": "macos-claims",
+      "h": "What macOS says, and what Soufflé does",
+      "blocks": [
+        {
+          "p": "Each line first gives what macOS says an app could do, then what the access is used for in Soufflé."
+        },
+        {
+          "table": [
+            [
+              "Read, Change, Delete, and Export All Your Data",
+              "To write your dictation where your cursor is. No Soufflé feature goes through your messages or emails."
+            ],
+            [
+              "View Hidden and Recently Deleted Photos",
+              "Nothing. No Soufflé feature uses your photos."
+            ],
+            [
+              "View History and Browse As You on Websites",
+              "Nothing. No Soufflé feature uses your history."
+            ],
+            [
+              "Control Your Mac, Apps, and Settings",
+              "To send ⌘V, to type the text or to write it in the active field."
+            ],
+            [
+              "Read and Monitor Everything",
+              "To read back your corrections and to notice your dictation key. The details are just below."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-reads",
+      "h": "What Soufflé reads",
+      "blocks": [
+        {
+          "table": [
+            [
+              "The field it has just pasted into",
+              "For about a minute, Soufflé reads that whole field again, including the text that was already there, to learn from your corrections. In a word processor, that can be the whole document. Only the word and its correction are kept. They appear in your dictionary once you make the same correction in a second dictation. <strong>This feature is on by default.</strong> To turn it off: Settings → Transcription → Learn from corrections."
+            ],
+            [
+              "Passwords",
+              "Soufflé ignores the fields that the app marks as passwords. If an app does not mark one, Soufflé cannot know."
+            ],
+            [
+              "Your clipboard",
+              "To paste with ⌘V, Soufflé sets its content aside, then puts it back. If the paste is not allowed, your dictation stays there for you to paste. A voice snippet can also insert the clipboard's content into your text, if you set it up that way."
+            ],
+            [
+              "Keystrokes",
+              "Only if one of your shortcuts is a single key. Every keystroke then goes through Soufflé. It compares the key with the one you chose and lets the others through, without keeping them."
+            ],
+            [
+              "The name of the app in front",
+              "To know where to write."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-risk",
+      "h": "The risk that remains",
+      "blocks": [
+        {
+          "p": "No app with full access is free of risk, and neither is Soufflé: a mistake in the app could have serious consequences. That is why the code is public, and why you can give less access, or none."
+        }
+      ]
+    },
+    {
+      "id": "macos-checks",
+      "h": "Check for yourself",
+      "blocks": [
+        {
+          "p": "<strong>1. Without Internet (2 minutes)</strong><br>Once your model is downloaded, turn off Wi-Fi and dictate a sentence. It is transcribed: the recognition happens on your Mac."
+        },
+        {
+          "p": "<strong>2. Without access (2 minutes)</strong><br>Refuse the access and dictate in TextEdit. Paste with ⌘V. Then add TextEdit alone, choose <strong>Targeted field</strong> and try again: Soufflé writes in TextEdit, not in the apps you did not add."
+        },
+        {
+          "p": "<strong>3. See where Soufflé connects</strong><br>A firewall such as LuLu (free) or Little Snitch shows each connection. Here are the ones Soufflé is designed to make:"
+        },
+        {
+          "table": [
+            [
+              "GitHub",
+              "For updates: <code>github.com</code>, <code>api.github.com</code>, <code>githubusercontent.com</code>."
+            ],
+            [
+              "Hugging Face",
+              "To download a model: <code>huggingface.co</code>, <code>hf.co</code>."
+            ],
+            [
+              "Your Ollama server",
+              "An optional AI tool, if you use one. If it is on another machine, it receives the text to process."
+            ]
+          ]
+        },
+        {
+          "p": "The firewall shows where the app connects, not what it sends. <a href=\"/docs/privacy-and-data/#privacy\">See the connections in detail</a>"
+        },
+        {
+          "p": "<strong>4. Check your copy (Terminal)</strong>"
+        },
+        {
+          "code": "codesign --verify --deep --strict /Applications/Soufflé.app\ncodesign -dv --verbose=2 /Applications/Soufflé.app"
+        },
+        {
+          "p": "The first command must print nothing: the app has not been changed since it was signed. The second must show <code>TeamIdentifier=X6H966RSDB</code>, our identifier at Apple. This does not prove that the app comes exactly from the public code. To be sure of that, <a href=\"/docs/contributing/\">build it yourself</a>."
+        },
+        {
+          "p": "<strong>5. Read the code, or have it read</strong><br>The code is public, under the GPLv3 license. To start, in the current version:"
+        },
+        {
+          "table": [
+            [
+              "Writing in other apps",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/clipboard.rs\">clipboard.rs</a>"
+            ],
+            [
+              "Reading the field, and passwords",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/ax_text.rs\">ax_text.rs</a>"
+            ],
+            [
+              "Following corrections",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/edit_tracking.rs\">edit_tracking.rs</a>"
+            ],
+            [
+              "The single key",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/modifier_shortcut.rs\">modifier_shortcut.rs</a>"
+            ]
+          ]
+        },
+        {
+          "p": "You do not read code? Ask someone you trust. An AI assistant can help too, but its answer is not proof."
+        }
+      ]
+    },
+    {
+      "id": "macos-question",
+      "h": "A question?",
+      "blocks": [
+        {
+          "p": "<a href=\"/contact/\">Write to us</a>. If this page does not match what you see, tell us."
         }
       ]
     }

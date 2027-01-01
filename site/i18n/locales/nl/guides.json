@@ -2,7 +2,7 @@
   "getting-started": {
     "title": "Aan de slag met Soufflé op je Mac",
     "description": "Installeer Soufflé op een Mac met Apple Silicon, geef de nodige toestemmingen, download een spraakmodel voor Nederlands en maak je eerste dictaat.",
-    "intro": "Soufflé werkt alleen op een Mac met Apple Silicon, vanaf macOS 13. Installeer de app en download daarna één spraakmodel. Om te dicteren heb je geen account of AI-aanbieder nodig. Audio van vergaderingen voeg je toe als je die nodig hebt. Lokale samenvattingen zijn experimenteel, optioneel en alleen in het Frans of Engels.",
+    "intro": "Soufflé werkt alleen op een Mac met Apple Silicon, vanaf macOS 15. Installeer de app en download daarna één spraakmodel. Om te dicteren heb je geen account of AI-aanbieder nodig. Audio van vergaderingen voeg je toe als je die nodig hebt. Lokale samenvattingen zijn experimenteel, optioneel en alleen in het Frans of Engels.",
     "steps": [
       "Installeer Soufflé met Homebrew of met de ondertekende DMG van GitHub en open de app vanuit de map Apps.",
       "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Voor Nederlands stelt Soufflé Cohere Transcribe 2.0 Nano (519 MB) voor. Parakeet Ultra (632 MB) en Whisper Large V3 Turbo (1,6 GB) verstaan ook Nederlands. Kyutai 1B herkent alleen Frans en Engels.",
@@ -44,7 +44,7 @@
     "description": "Neem een vergadering op zonder bot en transcribeer die lokaal op je Mac. Soufflé legt systeemaudio vast en houdt Ik en Anderen gescheiden.",
     "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, GigaAM, Whisper, Parakeet, Cohere en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app maakt geen onderscheid tussen de afzonderlijke sprekers aan de andere kant van het gesprek.",
     "steps": [
-      "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Cohere, Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
+      "Geef toestemming om systeemaudio vast te leggen. Kies een lokale engine: Cohere, Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
       "Start een vergadering vanaf het startscherm of vanuit een agenda-activiteit. Controleer of systeemaudio actief is: Alleen microfoon betekent dat de andere deelnemers niet worden vastgelegd.",
       "Stop de vergadering en bekijk het transcript. Kies Hervat om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
     ]
@@ -88,6 +88,28 @@
       "Gebruik Instellingen → Systeem → Gegevens om je archief te tonen of te exporteren. Maak een reservekopie van de gegevensmap voordat je die verplaatst of verwijdert.",
       "Exporteer één vergadering voor een los transcript, of het archief voor alles. Verbind een MCP-client alleen als je wilt dat die toegang krijgt tot je lokale transcripten."
     ]
+  },
+  "macos-permissions": {
+    "title": "Soufflé laten plakken op macOS 27.3",
+    "description": "Zo laat je Soufflé je tekst plakken op macOS 27.3, scherm voor scherm. En: wat de waarschuwing van macOS betekent en hoe je nagaat wat Soufflé doet.",
+    "intro": "Sinds macOS 27.3 vraagt macOS om je toestemming voordat Soufflé de tekst voor je kan plakken. Zo geef je die, in vijf stappen.",
+    "stepsTitle": "Wat je moet doen",
+    "before": "Maak je je zorgen over de waarschuwing? Lees dan eerst <a href=\"#macos-why\">waarom macOS die toont</a>, <a href=\"#macos-reads\">wat Soufflé leest</a> en <a href=\"#macos-checks\">hoe je dat controleert</a>.",
+    "steps": [
+      "Open Systeeminstellingen > Privacy en beveiliging > <strong>Opheffing systeem- en appbeveiliging</strong>.",
+      "Klik op <strong>+</strong> en dan op <strong>Soufflé</strong>. Staat Soufflé er niet bij, klik dan op <strong>Kies app…</strong> en kies Soufflé in de map Apps.",
+      "Klik links op <strong>Opheffing systeembeveiligingen</strong>. De blauwe knop geeft maar beperkte toegang.",
+      "macOS toont vijf waarschuwingen. Klik bij elke regel op <strong>OK</strong> en daarna onderaan op <strong>Sta 'Opheffing systeem- en appbeveiliging' toe</strong>.",
+      "Stop Soufflé en open de app opnieuw. Controleer of <strong>Plak automatisch na dicteren</strong> aanstaat in Instellingen → Interface. Dicteer een zin: de tekst verschijnt vanzelf in je app."
+    ],
+    "shotAlts": [
+      "",
+      "Het menu van de plusknop, met Soufflé onder de recente aanvragen.",
+      "Het venster van macOS met drie knoppen: links beveiligingen opheffen, rechts annuleren en apps kiezen.",
+      "De waarschuwing van macOS, met een OK-knop op elk van de vijf regels.",
+      ""
+    ],
+    "after": "De afbeeldingen komen van een Mac in het Engels en uit een testversie, “Soufflé Nightly”. Uit de laatste zijn de foto's en de lijst met apps weggehaald."
   },
   "obsidian": {
     "title": "Je vergaderingen in Obsidian",

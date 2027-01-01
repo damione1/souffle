@@ -3553,6 +3553,10 @@ msgstr "Универсальный доступ"
 msgid "permissions.override.denied"
 msgstr "Нет доступа? Откройте Системные настройки > Конфиденциальность и безопасность > Обход защиты системы и приложений."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Открыть инструкцию"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Календарь"

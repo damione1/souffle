@@ -44,7 +44,7 @@
     "description": "Transcrivez les réunions en local, capturez l’audio système, séparez Moi/Eux avec les moteurs de Soufflé et reprenez une session sur Mac.",
     "intro": "Une réunion combine votre microphone et le son joué sur le Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere et Apple Speech lorsqu’il est disponible séparent Moi et Eux. Il s’agit de distinguer microphone et audio système, sans identifier chaque participant distant par son nom.",
     "steps": [
-      "Utilisez macOS 14.4 ou plus récent pour capturer l’audio système et accordez la permission correspondante. Choisissez un moteur local ; Apple Speech exige aussi un Mac et des ressources linguistiques compatibles sous macOS 26.",
+      "Accordez la permission de capturer l’audio système. Choisissez un moteur local ; Apple Speech exige aussi un Mac et des ressources linguistiques compatibles sous macOS 26.",
       "Lancez une réunion depuis l'accueil ou un événement du calendrier. Vérifiez que l'audio système est actif : Micro seul signifie que les autres participants ne sont pas capturés.",
       "Arrêtez la réunion et relisez la transcription. Cliquez sur « Reprendre » pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
     ]
@@ -88,6 +88,28 @@
       "Dans Paramètres → Système → Données, révélez ou exportez votre archive. Sauvegardez le dossier de données avant de le déplacer ou de le supprimer.",
       "Exportez une réunion pour une transcription précise, ou l'archive entière pour l'ensemble. Connectez un client MCP seulement si vous souhaitez lui donner accès à vos transcriptions locales."
     ]
+  },
+  "macos-permissions": {
+    "title": "Autoriser Soufflé à coller sur macOS 27.3",
+    "description": "La marche à suivre, écran par écran, pour laisser Soufflé coller votre texte sur macOS 27.3. Et ce que veut dire l'alerte de macOS, avec de quoi vérifier.",
+    "intro": "Depuis macOS 27.3, macOS demande votre accord avant de laisser Soufflé coller le texte à votre place. Voici comment le donner, en cinq étapes.",
+    "stepsTitle": "La marche à suivre",
+    "before": "L'alerte vous inquiète ? Lisez d'abord <a href=\"#macos-why\">pourquoi macOS l'affiche</a>, <a href=\"#macos-reads\">ce que Soufflé lit</a> et <a href=\"#macos-checks\">comment le vérifier</a>.",
+    "steps": [
+      "Ouvrez Réglages Système > Confidentialité et sécurité > <strong>Ignorer les protections du système et des apps</strong>. Au Canada, ce réglage s'appelle « Contournement des protections système et des apps ».",
+      "Cliquez sur <strong>+</strong>, puis sur <strong>Soufflé</strong>. S'il n'est pas proposé, cliquez sur <strong>Choisir une app…</strong> et prenez Soufflé dans le dossier Applications.",
+      "Cliquez sur <strong>Ignorer les protections système</strong>, à gauche (au Canada : « Contourner les protections système »). Le bouton bleu ne donne qu'un accès limité.",
+      "macOS montre cinq avertissements. Cliquez sur <strong>OK</strong> à chaque ligne, puis sur <strong>Permettre d’ignorer les protections du système et des apps</strong>, en bas (au Canada : « Autoriser le contournement des protections système et des apps »).",
+      "Quittez Soufflé, puis rouvrez-le. Vérifiez que <strong>Collage automatique après dictée</strong> est activé dans Paramètres → Interface. Dictez une phrase : le texte arrive tout seul dans votre app."
+    ],
+    "shotAlts": [
+      "",
+      "Le menu du bouton +, avec Soufflé sous les demandes récentes.",
+      "La fenêtre de macOS, avec trois boutons : ignorer les protections à gauche, annuler et choisir des apps à droite.",
+      "L'alerte de macOS, avec un bouton OK sur chacune des cinq lignes.",
+      ""
+    ],
+    "after": "Les images viennent d'un Mac en anglais et d'une version d'essai, « Soufflé Nightly ». Les photos et la liste des apps ont été retirées de la dernière."
   },
   "obsidian": {
     "title": "Vos réunions dans Obsidian",

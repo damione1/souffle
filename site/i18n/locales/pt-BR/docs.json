@@ -31,12 +31,8 @@
               "Apple Silicon. Não há versão para Intel."
             ],
             [
-              "macOS 13+",
-              "Ditado e reuniões gravadas pelo seu microfone."
-            ],
-            [
-              "macOS 14.4+",
-              "Reuniões que também capturam os outros participantes. A captura do áudio do sistema usa o process tap do Core Audio, que não existe antes do macOS 14.4. No macOS 13, a reunião é gravada mesmo assim, e a transcrição recebe a indicação <em>Somente microfone</em>."
+              "macOS 15+",
+              "Ditado, e reuniões que também capturam os outros participantes."
             ],
             [
               "Disco",
@@ -65,7 +61,7 @@
             ],
             [
               "Áudio do sistema",
-              "Captura o que os outros participantes dizem, sem dispositivo de áudio virtual. Reuniões no macOS 14.4+."
+              "Captura o que os outros participantes dizem, sem dispositivo de áudio virtual."
             ],
             [
               "Acessibilidade",
@@ -85,7 +81,7 @@
           "p": "Negar uma permissão desativa apenas o recurso que depende dela. Sem Áudio do sistema, a reunião ainda grava seu microfone, e a transcrição recebe a indicação <em>Somente microfone</em>. Sem Acessibilidade, o texto ditado é copiado para a área de transferência em vez de ser inserido, e um atalho de uma só tecla não consegue instalar a captura de eventos; os atalhos clássicos com tecla modificadora continuam funcionando."
         },
         {
-          "p": "A partir do macOS 27.3, a permissão Acessibilidade de um app como o Soufflé se chama <strong>Ignorar a Proteção do Sistema e dos Apps</strong> nos Ajustes do Sistema. Se o macOS indicar que bloqueia a colagem, o texto também fica na área de transferência e uma notificação diz qual ajuste verificar."
+          "p": "A partir do macOS 27.3, a permissão Acessibilidade de um app como o Soufflé se chama <strong>Ignorar Proteção do Sistema e dos Apps</strong> nos Ajustes do Sistema. Se o macOS indicar que bloqueia a colagem, o texto também fica na área de transferência e uma notificação diz qual ajuste verificar. <a href=\"/pt-br/docs/macos-permissions/\">Veja como permitir, passo a passo</a>."
         }
       ]
     },
@@ -121,7 +117,7 @@
           "p": "Sons opcionais de início e fim confirmam que o atalho funcionou."
         },
         {
-          "p": "A opção <strong>Pausar o que está tocando durante um ditado</strong>, em Ajustes → Áudio, vem desativada por padrão. No início de um ditado, ela pausa a música ou o vídeo, a não ser que outro app esteja usando o microfone. Um segundo depois do fim, ela verifica de novo: a reprodução só volta se você não mexeu nela, se nenhum outro app está usando o microfone e se o som não passou para os alto-falantes do Mac. A opção <strong>Também no início de uma reunião</strong> faz o mesmo em uma reunião, a não ser que o app que está tocando esteja usando o microfone no início ou no fim. Um vídeo ou webinar que você queira gravar também seria pausado. As duas exigem o macOS 14.4 ou posterior."
+          "p": "A opção <strong>Pausar o que está tocando durante um ditado</strong>, em Ajustes → Áudio, vem desativada por padrão. No início de um ditado, ela pausa a música ou o vídeo, a não ser que outro app esteja usando o microfone. Um segundo depois do fim, ela verifica de novo: a reprodução só volta se você não mexeu nela, se nenhum outro app está usando o microfone e se o som não passou para os alto-falantes do Mac. A opção <strong>Também no início de uma reunião</strong> faz o mesmo em uma reunião, a não ser que o app que está tocando esteja usando o microfone no início ou no fim. Um vídeo ou webinar que você queira gravar também seria pausado."
         }
       ]
     },
@@ -170,7 +166,7 @@
       "h": "Reuniões",
       "blocks": [
         {
-          "p": "O Soufflé grava o microfone e, no macOS 14.4+, o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, GigaAM, Whisper, Parakeet, Cohere e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper, Parakeet e Cohere mostram prévias que podem ser revisadas antes do texto final."
+          "p": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, GigaAM, Whisper, Parakeet, Cohere e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper, Parakeet e Cohere mostram prévias que podem ser revisadas antes do texto final."
         },
         {
           "p": "A reunião foi pensada para correr sem a sua intervenção: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé propõe retomá-la quando ele desperta. Uma reunião parada também pode ser retomada manualmente com <em>Retomar</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa o problema e oferece <em>Reiniciar o Soufflé</em>."
@@ -442,7 +438,7 @@
         {
           "table": [
             [
-              "huggingface.co",
+              "huggingface.co, hf.co",
               "Baixa o modelo de voz selecionado no primeiro uso. Nenhum áudio nem transcrição é enviado nesse pedido. Depois de instalado o modelo, a transcrição funciona offline."
             ],
             [
@@ -450,7 +446,7 @@
               "Na abertura, cerca de uma vez por dia e sempre que você clica em <em>Buscar atualizações</em>, pergunta se há uma versão mais nova e busca as notas da versão para Novidades. Só o pedido é enviado: nenhum identificador, nenhuma conta, nenhum dado de uso. Desative a verificação automática em Ajustes → Sistema → Sobre."
             ],
             [
-              "github.com",
+              "github.com, githubusercontent.com",
               "Só se você clicar em <em>Baixar atualização</em>: busca a atualização assinada, que é verificada antes de <em>Instalar e reiniciar</em> aparecer."
             ],
             [
@@ -847,7 +843,7 @@
           "table": [
             [
               "Os outros participantes não aparecem na transcrição",
-              "A captura do áudio do sistema exige macOS 14.4 ou posterior e a permissão Áudio do sistema. Quando ela não está disponível, a transcrição recebe a indicação <em>Somente microfone</em> e grava apenas o seu microfone."
+              "A captura do áudio do sistema exige a permissão Áudio do sistema. Quando ela não está disponível, a transcrição recebe a indicação <em>Somente microfone</em> e grava apenas o seu microfone."
             ],
             [
               "Um atalho Segurar para falar de uma só tecla não faz nada",
@@ -1484,6 +1480,202 @@
         },
         {
           "p": "A transcrição acontece no seu Mac. Depois, o agente recebe o texto e pode enviá-lo ao próprio provedor de IA."
+        }
+      ]
+    },
+    {
+      "id": "macos-choices",
+      "h": "Prefere dar menos acesso?",
+      "blocks": [
+        {
+          "p": "Você pode dizer não e continuar ditando. Veja o que funciona com cada opção."
+        },
+        {
+          "table": [
+            [
+              "<strong>Nenhum acesso</strong>",
+              "O ditado funciona. O Soufflé copia o texto, e você cola com ⌘V."
+            ],
+            [
+              "<strong>Escolher Apps</strong>",
+              "O Soufflé pode escrever nos apps que você adicionar, com o método de colagem <strong>Campo focado</strong> (Ajustes → Interface → Avançado). Testado nos apps Editor de Texto e Notas; outros apps podem recusar. O atalho de uma só tecla não funciona."
+            ],
+            [
+              "<strong>Ignorar Proteções do Sistema</strong>",
+              "É o acesso completo. A colagem automática e o ditado com uma só tecla funcionam."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Para mudar ou remover o acesso:</strong> no mesmo ajuste, selecione o Soufflé e clique em <strong>−</strong>. Depois, você pode adicioná-lo de novo com outra opção."
+        }
+      ]
+    },
+    {
+      "id": "macos-why",
+      "h": "Por que o macOS mostra este aviso",
+      "blocks": [
+        {
+          "p": "O macOS diz que não poderá proteger seus dados do Soufflé, talvez mostrando suas próprias fotos. Isso preocupa, e a intenção é essa. A tela descreve o que o acesso permitiria que um app fizesse. Ela não diz que o Soufflé fez isso."
+        },
+        {
+          "p": "<strong>É o macOS que mostra suas fotos</strong> nessa tela. O Soufflé não as abriu."
+        },
+        {
+          "p": "Para escrever em outro app, um programa precisa da sua permissão. Antes, esse ajuste se chamava <strong>Acessibilidade</strong>. Desde o macOS 27.3, esse nome é reservado às ferramentas assistivas, e os outros apps, inclusive o Soufflé, têm um ajuste próprio."
+        },
+        {
+          "p": "A Apple diz que quer que todos entendam o que um acesso tão amplo torna possível. Se você já tinha permitido o Soufflé antes da atualização, sua permissão continua valendo. <a href=\"https://support.apple.com/149699\">Leia a página da Apple</a>"
+        }
+      ]
+    },
+    {
+      "id": "macos-claims",
+      "h": "O que o macOS diz e o que o Soufflé faz",
+      "blocks": [
+        {
+          "p": "Cada linha mostra primeiro o que o macOS diz que um app poderia fazer e, depois, para que o acesso serve no Soufflé."
+        },
+        {
+          "table": [
+            [
+              "Ler, alterar, apagar e exportar todos os seus dados",
+              "Para escrever seu ditado onde está o cursor. Nenhum recurso do Soufflé percorre suas mensagens ou seus e-mails."
+            ],
+            [
+              "Visualização de fotos ocultas e apagadas recentemente",
+              "Para nada. Nenhum recurso do Soufflé usa suas fotos."
+            ],
+            [
+              "Vê o Histórico e navegue nos sites como você",
+              "Para nada. Nenhum recurso do Soufflé usa seu histórico."
+            ],
+            [
+              "Controlar o Mac, os Apps e Ajustes",
+              "Para enviar ⌘V, digitar o texto ou escrevê-lo no campo ativo."
+            ],
+            [
+              "Leitura e monitoramento de tudo",
+              "Para reler suas correções e perceber sua tecla de ditado. Os detalhes estão logo abaixo."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-reads",
+      "h": "O que o Soufflé lê",
+      "blocks": [
+        {
+          "table": [
+            [
+              "O campo em que ele acabou de colar",
+              "Por cerca de um minuto, o Soufflé relê esse campo inteiro, inclusive o texto que já estava lá, para aprender com suas correções. Em um processador de texto, pode ser o documento todo. Só a palavra e a correção são guardadas. Elas aparecem no seu dicionário quando você faz a mesma correção em um segundo ditado. <strong>Este recurso já vem ativado.</strong> Para desativá-lo: Ajustes → Transcrição → Aprender com correções."
+            ],
+            [
+              "Senhas",
+              "O Soufflé ignora os campos que o app marca como senha. Se um app não marcar um campo, o Soufflé não tem como saber."
+            ],
+            [
+              "Sua área de transferência",
+              "Para colar com ⌘V, o Soufflé guarda o conteúdo dela à parte e depois o coloca de volta. Se a colagem não for permitida, seu ditado fica lá para você colar. Um trecho de voz também pode inserir esse conteúdo, se você o configurou assim."
+            ],
+            [
+              "As teclas digitadas",
+              "Só se um dos seus atalhos for uma só tecla. Nesse caso, cada tecla digitada passa pelo Soufflé. Ele a compara com a que você escolheu e deixa passar as outras, sem guardá-las."
+            ],
+            [
+              "O nome do app em primeiro plano",
+              "Para saber onde escrever."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-risk",
+      "h": "O risco que permanece",
+      "blocks": [
+        {
+          "p": "Nenhum app com acesso completo é livre de riscos, e o Soufflé também não: um erro no app poderia ter consequências graves. É por isso que o código é público, e que você pode dar menos acesso, ou nenhum."
+        }
+      ]
+    },
+    {
+      "id": "macos-checks",
+      "h": "Confira por conta própria",
+      "blocks": [
+        {
+          "p": "<strong>1. Sem internet (2 minutos)</strong><br>Depois de baixar o modelo, desligue o Wi-Fi e dite uma frase. Ela é transcrita: o reconhecimento acontece no seu Mac."
+        },
+        {
+          "p": "<strong>2. Sem acesso (2 minutos)</strong><br>Recuse o acesso e dite no Editor de Texto. Cole com ⌘V. Depois, adicione só o Editor de Texto, escolha <strong>Campo focado</strong> e tente de novo: o Soufflé escreve no Editor de Texto, não nos apps que você não adicionou."
+        },
+        {
+          "p": "<strong>3. Ver onde o Soufflé se conecta</strong><br>Um firewall como o LuLu (gratuito) ou o Little Snitch mostra cada conexão. Estas são as que o Soufflé foi projetado para fazer:"
+        },
+        {
+          "table": [
+            [
+              "GitHub",
+              "Para as atualizações: <code>github.com</code>, <code>api.github.com</code>, <code>githubusercontent.com</code>."
+            ],
+            [
+              "Hugging Face",
+              "Para baixar um modelo: <code>huggingface.co</code>, <code>hf.co</code>."
+            ],
+            [
+              "Seu servidor Ollama",
+              "Uma ferramenta de IA opcional, se você usar uma. Se ele estiver em outra máquina, recebe o texto a processar."
+            ]
+          ]
+        },
+        {
+          "p": "O firewall mostra onde o app se conecta, não o que ele envia. <a href=\"/pt-br/docs/privacy-and-data/#privacy\">Veja as conexões em detalhe</a>"
+        },
+        {
+          "p": "<strong>4. Verificar sua cópia (Terminal)</strong>"
+        },
+        {
+          "code": "codesign --verify --deep --strict /Applications/Soufflé.app\ncodesign -dv --verbose=2 /Applications/Soufflé.app"
+        },
+        {
+          "p": "O primeiro comando não deve mostrar nada: o app não foi alterado desde que foi assinado. O segundo deve mostrar <code>TeamIdentifier=X6H966RSDB</code>, nosso identificador na Apple. Isso não prova que o app vem exatamente do código público. Para ter certeza disso, <a href=\"/pt-br/docs/contributing/\">compile você mesmo</a>."
+        },
+        {
+          "p": "<strong>5. Ler o código, ou pedir que alguém leia</strong><br>O código é público, sob a licença GPLv3. Para começar, na versão atual:"
+        },
+        {
+          "table": [
+            [
+              "Escrita em outros apps",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/clipboard.rs\">clipboard.rs</a>"
+            ],
+            [
+              "Leitura do campo e senhas",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/ax_text.rs\">ax_text.rs</a>"
+            ],
+            [
+              "Acompanhamento das correções",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/edit_tracking.rs\">edit_tracking.rs</a>"
+            ],
+            [
+              "O atalho de uma só tecla",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/modifier_shortcut.rs\">modifier_shortcut.rs</a>"
+            ]
+          ]
+        },
+        {
+          "p": "Você não lê código? Pergunte a alguém de confiança. Um assistente de IA também pode ajudar, mas a resposta dele não é uma prova."
+        }
+      ]
+    },
+    {
+      "id": "macos-question",
+      "h": "Alguma dúvida?",
+      "blocks": [
+        {
+          "p": "<a href=\"/pt-br/contact/\">Escreva para nós</a>. Se esta página não corresponder ao que você vê, avise-nos."
         }
       ]
     }

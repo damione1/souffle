@@ -3177,6 +3177,10 @@ msgstr "Accessibilité"
 msgid "permissions.override.denied"
 msgstr "Accès refusé ? Ouvrez Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Voir la marche à suivre"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Calendrier"

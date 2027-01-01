@@ -31,12 +31,8 @@
               "Apple Silicon. Es gibt keine Version für Intel."
             ],
             [
-              "macOS 13+",
-              "Diktieren sowie Meetings, die über dein Mikrofon aufgenommen werden."
-            ],
-            [
-              "macOS 14.4+",
-              "Meetings, bei denen auch die anderen Teilnehmenden aufgenommen werden. Das Systemaudio wird über den Process Tap von Core Audio erfasst, den es vor 14.4 nicht gibt. Unter macOS 13 wird ein Meeting trotzdem aufgenommen, das Transkript trägt dann den Hinweis <em>Nur Mikrofon</em>."
+              "macOS 15+",
+              "Diktieren sowie Meetings, bei denen auch die anderen Teilnehmenden aufgenommen werden."
             ],
             [
               "Speicherplatz",
@@ -65,7 +61,7 @@
             ],
             [
               "Systemaudio",
-              "Nimmt ohne virtuelles Audiogerät auf, was die anderen Teilnehmenden sagen. Für Meetings ab macOS 14.4."
+              "Nimmt ohne virtuelles Audiogerät auf, was die anderen Teilnehmenden sagen."
             ],
             [
               "Bedienungshilfen",
@@ -85,7 +81,7 @@
           "p": "Verweigerst du eine Berechtigung, fällt nur die Funktion weg, die sie braucht. Ohne die Berechtigung „Systemaudio“ nimmt ein Meeting weiterhin dein Mikrofon auf, und das Transkript trägt den Hinweis <em>Nur Mikrofon</em>. Ohne „Bedienungshilfen“ wird der diktierte Text in die Zwischenablage kopiert, statt eingesetzt zu werden, und ein Kurzbefehl mit nur einer Taste kann seinen Event Tap nicht einrichten. Klassische Kurzbefehle mit Sondertasten funktionieren weiterhin."
         },
         {
-          "p": "Ab macOS 27.3 heißt die Berechtigung „Bedienungshilfen“ für eine App wie Soufflé in den Systemeinstellungen <strong>Umgehen von Schutzfunktionen für System und Apps</strong>. Meldet macOS, dass es das Einsetzen blockiert, bleibt der Text auch in der Zwischenablage, und eine Mitteilung nennt dir die Einstellung, die du prüfen solltest."
+          "p": "Ab macOS 27.3 heißt die Berechtigung „Bedienungshilfen“ für eine App wie Soufflé in den Systemeinstellungen <strong>Umgehen von Schutzfunktionen für System und Apps</strong>. Meldet macOS, dass es das Einsetzen blockiert, bleibt der Text auch in der Zwischenablage, und eine Mitteilung nennt dir die Einstellung, die du prüfen solltest. <a href=\"/de/docs/macos-permissions/\">Schritt für Schritt erlauben</a>."
         }
       ]
     },
@@ -121,7 +117,7 @@
           "p": "Auf Wunsch bestätigen Töne beim Starten und Stoppen, dass der Kurzbefehl angekommen ist."
         },
         {
-          "p": "Die Option <strong>Wiedergabe beim Diktieren pausieren</strong> unter Einstellungen → Audio ist standardmäßig aus. Beim Start eines Diktats pausiert sie Musik oder Video, außer eine andere App verwendet das Mikrofon. Eine Sekunde nach dem Ende prüft sie erneut: Die Wiedergabe läuft nur weiter, wenn du sie nicht selbst bedient hast, keine andere App das Mikrofon verwendet und der Ton nicht auf die Lautsprecher des Mac gewechselt hat. Die Option <strong>Auch beim Start eines Meetings</strong> macht dasselbe für ein Meeting, außer die abspielende App verwendet bei dessen Start oder Ende das Mikrofon. Ein Video oder Webinar, das du aufnehmen willst, würde also ebenfalls pausiert. Beide brauchen macOS 14.4 oder neuer."
+          "p": "Die Option <strong>Wiedergabe beim Diktieren pausieren</strong> unter Einstellungen → Audio ist standardmäßig aus. Beim Start eines Diktats pausiert sie Musik oder Video, außer eine andere App verwendet das Mikrofon. Eine Sekunde nach dem Ende prüft sie erneut: Die Wiedergabe läuft nur weiter, wenn du sie nicht selbst bedient hast, keine andere App das Mikrofon verwendet und der Ton nicht auf die Lautsprecher des Mac gewechselt hat. Die Option <strong>Auch beim Start eines Meetings</strong> macht dasselbe für ein Meeting, außer die abspielende App verwendet bei dessen Start oder Ende das Mikrofon. Ein Video oder Webinar, das du aufnehmen willst, würde also ebenfalls pausiert."
         }
       ]
     },
@@ -170,7 +166,7 @@
       "h": "Meetings",
       "blocks": [
         {
-          "p": "Ein Meeting nimmt dein Mikrofon und ab macOS 14.4 auch das Systemaudio auf. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper, Parakeet und Cohere zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
+          "p": "Ein Meeting nimmt dein Mikrofon und das Systemaudio auf. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper, Parakeet und Cohere zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
         },
         {
           "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
@@ -442,7 +438,7 @@
         {
           "table": [
             [
-              "huggingface.co",
+              "huggingface.co, hf.co",
               "Lädt bei der ersten Verwendung das ausgewählte Transkriptionsmodell. Dabei werden weder Audio noch Transkripte gesendet. Sobald das Modell installiert ist, funktioniert die Transkription offline."
             ],
             [
@@ -450,7 +446,7 @@
               "Fragt beim Start, etwa einmal am Tag und jedes Mal, wenn du auf <em>Nach Updates suchen</em> klickst, ob es eine neuere Version gibt, und lädt die Versionshinweise für „Neuigkeiten“. Gesendet wird nur die Anfrage selbst: keine Kennung, kein Konto, keine Nutzungsdaten. Die automatische Prüfung schaltest du unter Einstellungen → System → Info ab."
             ],
             [
-              "github.com",
+              "github.com, githubusercontent.com",
               "Nur wenn du auf <em>Update laden</em> klickst: Lädt das signierte Update, das geprüft wird, bevor <em>Installieren und neu starten</em> angeboten wird."
             ],
             [
@@ -847,7 +843,7 @@
           "table": [
             [
               "Die anderen Teilnehmenden fehlen im Transkript",
-              "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die Berechtigung „Systemaudio“. Fehlt sie, trägt das Transkript den Hinweis <em>Nur Mikrofon</em>, und nur dein Mikrofon wird aufgenommen."
+              "Für die Aufnahme des Systemaudios brauchst du die Berechtigung „Systemaudio“. Fehlt sie, trägt das Transkript den Hinweis <em>Nur Mikrofon</em>, und nur dein Mikrofon wird aufgenommen."
             ],
             [
               "Ein Kurzbefehl mit nur einer Taste für „Gedrückt halten zum Sprechen“ tut nichts",
@@ -1484,6 +1480,202 @@
         },
         {
           "p": "Die Transkription läuft auf deinem Mac. Danach erhält der Agent den Text und kann ihn an seinen eigenen KI-Anbieter senden."
+        }
+      ]
+    },
+    {
+      "id": "macos-choices",
+      "h": "Möchtest du lieber weniger Zugriff geben?",
+      "blocks": [
+        {
+          "p": "Du kannst ablehnen und trotzdem weiter diktieren. Was bei welcher Wahl funktioniert, siehst du hier."
+        },
+        {
+          "table": [
+            [
+              "<strong>Kein Zugriff</strong>",
+              "Das Diktieren funktioniert. Soufflé kopiert den Text, und du setzt ihn mit ⌘V ein."
+            ],
+            [
+              "<strong>Apps</strong>",
+              "Soufflé kann in den Apps schreiben, die du hinzufügst, und zwar mit der Einsetzmethode <strong>Zielfeld</strong> (Einstellungen → Oberfläche → Erweitert). Getestet in TextEdit und Notizen. Andere Apps nehmen den Text vielleicht nicht an. Ein Kurzbefehl mit nur einer Taste funktioniert nicht."
+            ],
+            [
+              "<strong>Schutzfunktionen des Systems umgehen</strong>",
+              "Das ist der volle Zugriff. Das automatische Einsetzen und das Diktieren mit einer einzelnen Taste funktionieren beide."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Zugriff ändern oder entziehen:</strong> Wähle Soufflé in derselben Einstellung aus und klicke auf <strong>−</strong>. Danach kannst du es mit einer anderen Wahl wieder hinzufügen."
+        }
+      ]
+    },
+    {
+      "id": "macos-why",
+      "h": "Warum macOS diese Warnung zeigt",
+      "blocks": [
+        {
+          "p": "macOS sagt dir, dass es deine Daten nicht vor Soufflé schützen kann, und zeigt dabei vielleicht deine eigenen Fotos. Das ist beunruhigend, und das soll es auch sein. Die Warnung beschreibt, was eine App mit diesem Zugriff tun könnte. Sie sagt nicht, dass Soufflé es getan hat."
+        },
+        {
+          "p": "<strong>macOS selbst zeigt deine Fotos</strong> in diesem Fenster an. Soufflé hat sie nicht geöffnet."
+        },
+        {
+          "p": "Um in einer anderen App zu schreiben, braucht ein Programm deine Erlaubnis. Früher hieß diese Einstellung <strong>Bedienungshilfen</strong>. Seit macOS 27.3 ist dieser Name Hilfsmitteln für Menschen mit Einschränkungen vorbehalten. Andere Apps, auch Soufflé, haben eine eigene Einstellung."
+        },
+        {
+          "p": "Apple möchte nach eigenen Worten, dass alle verstehen, was ein so weitreichender Zugriff möglich macht. Hattest du Soufflé schon vor dem Update erlaubt, gilt deine Erlaubnis weiter. <a href=\"https://support.apple.com/149699\">Zur Seite von Apple</a>"
+        }
+      ]
+    },
+    {
+      "id": "macos-claims",
+      "h": "Was macOS sagt und was Soufflé tut",
+      "blocks": [
+        {
+          "p": "In jeder Zeile steht zuerst, was eine App laut macOS tun könnte, und dann, wofür Soufflé den Zugriff nutzt."
+        },
+        {
+          "table": [
+            [
+              "Alle Daten lesen, ändern, löschen und exportieren",
+              "Um dein Diktat dort zu schreiben, wo dein Cursor steht. Keine Funktion von Soufflé durchsucht deine Nachrichten oder E-Mails."
+            ],
+            [
+              "Ausgeblendete und zuletzt gelöschte Fotos anzeigen",
+              "Für nichts. Keine Funktion von Soufflé verwendet deine Fotos."
+            ],
+            [
+              "Verlauf anzeigen und als du selbst im Web surfen",
+              "Für nichts. Keine Funktion von Soufflé verwendet deinen Verlauf im Browser."
+            ],
+            [
+              "Den gesamten Mac, Apps und Einstellungen steuern",
+              "Um ⌘V zu senden, den Text zu tippen oder ihn in das aktive Feld zu schreiben."
+            ],
+            [
+              "Alles lesen und überwachen",
+              "Um deine Korrekturen zu lesen und deine Diktiertaste zu erkennen. Die Einzelheiten stehen direkt darunter."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-reads",
+      "h": "Was Soufflé liest",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Das Feld, in das Soufflé gerade Text eingesetzt hat",
+              "Etwa eine Minute lang liest Soufflé dieses ganze Feld erneut, auch den Text, der schon dort stand, um aus deinen Korrekturen zu lernen. In einer Textverarbeitung kann das das ganze Dokument sein. Behalten werden nur das Wort und seine Korrektur. Sie erscheinen in deinem Wörterbuch, sobald du dieselbe Korrektur in einem zweiten Diktat machst. <strong>Diese Funktion ist standardmäßig aktiviert.</strong> So schaltest du sie aus: Einstellungen → Transkription → Aus Korrekturen lernen."
+            ],
+            [
+              "Passwörter",
+              "Soufflé ignoriert Felder, die eine App als Passwortfelder kennzeichnet. Fehlt diese Kennzeichnung, kann Soufflé es nicht wissen."
+            ],
+            [
+              "Deine Zwischenablage",
+              "Um mit ⌘V einzusetzen, legt Soufflé ihren Inhalt beiseite und stellt ihn danach wieder her. Ist das Einsetzen nicht erlaubt, bleibt dein Diktat dort, damit du es selbst einsetzen kannst. Auch ein Textbaustein kann den Inhalt der Zwischenablage einsetzen, wenn du ihn so eingerichtet hast."
+            ],
+            [
+              "Tastatureingaben",
+              "Nur wenn einer deiner Kurzbefehle aus einer einzelnen Taste besteht. Dann läuft jeder Tastendruck über Soufflé. Es vergleicht die Taste mit der, die du gewählt hast, und lässt die anderen durch, ohne sie zu speichern."
+            ],
+            [
+              "Der Name der App im Vordergrund",
+              "Um zu wissen, wo der Text hingehört."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-risk",
+      "h": "Das Risiko, das bleibt",
+      "blocks": [
+        {
+          "p": "Keine App mit vollem Zugriff ist frei von Risiken, auch Soufflé nicht: Ein Fehler in der App könnte schwere Folgen haben. Deshalb ist der Code öffentlich, und deshalb kannst du weniger Zugriff geben oder gar keinen."
+        }
+      ]
+    },
+    {
+      "id": "macos-checks",
+      "h": "Prüfe es selbst",
+      "blocks": [
+        {
+          "p": "<strong>1. Ohne Internet (2 Minuten)</strong><br>Sobald dein Modell geladen ist, schalte das WLAN aus und diktiere einen Satz. Er wird transkribiert: Die Erkennung läuft auf deinem Mac."
+        },
+        {
+          "p": "<strong>2. Ohne Zugriff (2 Minuten)</strong><br>Verweigere den Zugriff und diktiere in TextEdit. Setze den Text mit ⌘V ein. Füge danach nur TextEdit hinzu, wähle <strong>Zielfeld</strong> und versuche es noch einmal: Soufflé schreibt in TextEdit, aber nicht in den Apps, die du nicht hinzugefügt hast."
+        },
+        {
+          "p": "<strong>3. Sehen, wohin sich Soufflé verbindet</strong><br>Eine Firewall wie LuLu (kostenlos) oder Little Snitch zeigt jede Verbindung. Diese Verbindungen sind in Soufflé vorgesehen:"
+        },
+        {
+          "table": [
+            [
+              "GitHub",
+              "Für Updates: <code>github.com</code>, <code>api.github.com</code>, <code>githubusercontent.com</code>."
+            ],
+            [
+              "Hugging Face",
+              "Um ein Modell zu laden: <code>huggingface.co</code>, <code>hf.co</code>."
+            ],
+            [
+              "Dein Ollama-Server",
+              "Ein optionales KI-Werkzeug, falls du eines nutzt. Läuft es auf einem anderen Rechner, erhält dieser den zu verarbeitenden Text."
+            ]
+          ]
+        },
+        {
+          "p": "Die Firewall zeigt, wohin sich die App verbindet, nicht, was sie sendet. <a href=\"/de/docs/privacy-and-data/#privacy\">Alle Verbindungen im Detail</a>"
+        },
+        {
+          "p": "<strong>4. Deine Kopie prüfen (Terminal)</strong>"
+        },
+        {
+          "code": "codesign --verify --deep --strict /Applications/Soufflé.app\ncodesign -dv --verbose=2 /Applications/Soufflé.app"
+        },
+        {
+          "p": "Der erste Befehl darf nichts ausgeben: Die App wurde seit dem Signieren nicht verändert. Der zweite muss <code>TeamIdentifier=X6H966RSDB</code> anzeigen, unsere Kennung bei Apple. Das beweist nicht, dass die App genau aus dem öffentlichen Code stammt. Wenn du sicher sein willst, <a href=\"/de/docs/contributing/\">baue sie selbst</a>."
+        },
+        {
+          "p": "<strong>5. Den Code lesen oder lesen lassen</strong><br>Der Code ist öffentlich und steht unter der GPLv3-Lizenz. Ein guter Einstieg in der aktuellen Version:"
+        },
+        {
+          "table": [
+            [
+              "Schreiben in anderen Apps",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/clipboard.rs\">clipboard.rs</a>"
+            ],
+            [
+              "Lesen des Feldes und Passwörter",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/ax_text.rs\">ax_text.rs</a>"
+            ],
+            [
+              "Verfolgen der Korrekturen",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/edit_tracking.rs\">edit_tracking.rs</a>"
+            ],
+            [
+              "Die einzelne Taste",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/modifier_shortcut.rs\">modifier_shortcut.rs</a>"
+            ]
+          ]
+        },
+        {
+          "p": "Du liest keinen Code? Frag jemanden, dem du vertraust. Auch ein KI-Assistent kann helfen, aber seine Antwort ist kein Beweis."
+        }
+      ]
+    },
+    {
+      "id": "macos-question",
+      "h": "Noch eine Frage?",
+      "blocks": [
+        {
+          "p": "<a href=\"/de/contact/\">Schreib uns</a>. Wenn diese Seite nicht zu dem passt, was du siehst, sag uns Bescheid."
         }
       ]
     }

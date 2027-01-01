@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 or later to capture the other side. Before that, only your microphone is recorded."
+            "v": "15 or newer"
           },
           {
             "k": "Disk",
@@ -290,7 +290,7 @@
         "facts": [
           "Apple Silicon Macs only. No Intel Mac, no Windows, no Linux.",
           "Them groups all the remote people. There are no speaker names.",
-          "Before macOS 14.4, the other side of the call is not captured.",
+          "macOS 15 or newer only.",
           "Summaries are experimental. A long meeting is hard on a small model that runs on a Mac."
         ]
       }

@@ -92,15 +92,15 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         },
         paste_override_missing: Notice {
             title: "Copiado. Pressione ⌘V",
-            body: "A permissão “Ignorar a Proteção do Sistema e dos Apps” é necessária para colar automaticamente.",
+            body: "A permissão “Ignorar Proteção do Sistema e dos Apps” é necessária para colar automaticamente.",
         },
         paste_override_missing_saved: Notice {
             title: "Copiado. Pressione ⌘V",
-            body: "A permissão “Ignorar a Proteção do Sistema e dos Apps” é necessária para colar automaticamente. Seu ditado foi salvo no histórico.",
+            body: "A permissão “Ignorar Proteção do Sistema e dos Apps” é necessária para colar automaticamente. Seu ditado foi salvo no histórico.",
         },
         paste_unconfirmed: Notice {
             title: "A colagem pode ter sido bloqueada",
-            body: "Se o texto não chegou, pressione ⌘V: ele foi copiado. Depois, verifique o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps.",
+            body: "Se o texto não chegou, pressione ⌘V: ele foi copiado. Depois, verifique o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar Proteção do Sistema e dos Apps.",
         },
         paste_no_window: Notice {
             title: "O texto pode não ter chegado",

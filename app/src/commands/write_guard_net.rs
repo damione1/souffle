@@ -323,6 +323,7 @@ const READ_ONLY: &[&str] = &[
     "microphone_refused",
     "open_apple_intelligence_settings",
     "open_calendar_settings",
+    "open_permission_help",
     "open_permission_settings",
     "open_release_page",
     "open_system_settings",

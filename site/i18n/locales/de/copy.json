@@ -32,7 +32,7 @@
     "language": "Sprache"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Diktiere und transkribiere",
       "Meetings auf deinem Mac."
@@ -250,7 +250,7 @@
       },
       {
         "q": "Tritt ein Bot meinen Meetings bei?",
-        "a": "Nein. Ab macOS 14.4 nimmt Soufflé den Ton deines Macs auf, egal, welche App du für das Gespräch nutzt. Unter älteren macOS-Versionen wird nur dein Mikrofon aufgenommen. Sag den anderen, dass du aufnimmst."
+        "a": "Nein. Soufflé nimmt den Ton deines Macs auf, egal, welche App du für das Gespräch nutzt. Sag den anderen, dass du aufnimmst."
       },
       {
         "q": "Welche Sprachen kann ich sprechen?",
@@ -279,7 +279,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ zum Diktieren, 14.4+ zum Aufnehmen<br>der anderen Teilnehmenden"
+        "v": "15 oder neuer"
       },
       {
         "k": "Speicherplatz",

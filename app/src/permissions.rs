@@ -14,7 +14,7 @@
 //! says no, a fresh process reads TCC to tell a refusal from a grant this
 //! process has not caught up with (SOU-298, SOU-308, SOU-329). It is
 //! granted only via System Settings: its "request" raises macOS's alert, or
-//! opens the pane once macOS no longer shows it.
+//! opens the pane when macOS does not show it.
 //!
 //! Input Monitoring is deliberately absent. An active `CGEventTap` is
 //! authorized by Accessibility, which subsumes the listen right, so the
@@ -564,6 +564,8 @@ const TCC_SERVICE_MICROPHONE: &str = "kTCCServiceMicrophone";
 const ACCESSIBILITY_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-accessibility";
 const AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-audio-capture";
 const MICROPHONE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-microphone";
+/// Reads `CGPreflightPostEventAccess` instead of a TCC service.
+const SENT_KEYS_PREFLIGHT_HELPER_ARG: &str = "--internal-sent-keys-preflight";
 
 /// A healthy helper answers in 10 to 20 ms. The deadline only bounds a
 /// wedged one; the in-process answer stands in.
@@ -607,11 +609,28 @@ fn preflight_helper_service(args: &[String]) -> Option<&'static str> {
     }
 }
 
+fn is_sent_keys_helper(args: &[String]) -> bool {
+    matches!(args, [_, arg] if arg == SENT_KEYS_PREFLIGHT_HELPER_ARG)
+}
+
+fn sent_keys_state(can_post: bool) -> PermState {
+    if can_post {
+        PermState::Granted
+    } else {
+        PermState::Denied
+    }
+}
+
 /// Helper mode, dispatched from `main` before the single-instance guard and
 /// the bootstrap. It only reads: one `TCCAccessPreflight` for the service
 /// its argument names, no prompt, no device, no log. tccd attributes the child to the app that spawned it
 /// (`responsible=`), so it answers for Soufflé, from an empty cache.
 pub fn try_run_preflight_helper(args: &[String]) -> Option<i32> {
+    if is_sent_keys_helper(args) {
+        return Some(preflight_exit_code(Some(
+            sent_keys_state(can_post_events()),
+        )));
+    }
     preflight_helper_service(args).map(|service| preflight_exit_code(tcc_preflight(service)))
 }
 
@@ -675,6 +694,10 @@ fn fresh_microphone_preflight() -> Option<PermState> {
     fresh_preflight(MICROPHONE_PREFLIGHT_HELPER_ARG)
 }
 
+fn fresh_sent_keys_preflight() -> Option<PermState> {
+    fresh_preflight(SENT_KEYS_PREFLIGHT_HELPER_ARG)
+}
+
 #[cfg(not(target_os = "macos"))]
 pub fn accessibility_granted() -> bool {
     true
@@ -697,12 +720,22 @@ fn ax_trusted_now() -> bool {
 /// Accessibility is granted. From macOS 27.3 a person can allow some apps only.
 /// Reading it shows no prompt.
 pub(crate) fn sent_keys_blocked() -> bool {
-    sent_keys_blocked_with(crate::platform::has_protection_override(), can_post_events)
+    sent_keys_blocked_with(
+        crate::platform::has_protection_override(),
+        can_post_events,
+        fresh_sent_keys_preflight,
+    )
 }
 
-/// Earlier versions have no partial access, so they are not asked.
-fn sent_keys_blocked_with(partial_access: bool, can_post: impl FnOnce() -> bool) -> bool {
-    partial_access && !can_post()
+/// Earlier versions have no partial access, so they are not asked. This process
+/// keeps an old "no" until it restarts, while its keys already arrive, so only a
+/// fresh process confirms one. No fresh answer leaves the "no" as it is.
+fn sent_keys_blocked_with(
+    partial_access: bool,
+    can_post: impl FnOnce() -> bool,
+    fresh: impl FnOnce() -> Option<PermState>,
+) -> bool {
+    partial_access && !can_post() && fresh() != Some(PermState::Granted)
 }
 
 #[cfg(target_os = "macos")]
@@ -728,10 +761,13 @@ fn accessibility_preflight() -> Option<PermState> {
 /// "would like to control this Mac" alert, whose "Open System Settings"
 /// button already opens the pane: opening it too put the alert and the pane
 /// on screen at once (SOU-298). Once a record exists macOS no longer shows
-/// the alert, so the pane is the only way forward. Without the SPI the old
-/// prompt-then-open path stays.
-fn accessibility_grant_opens_pane(before_prompt: Option<PermState>) -> bool {
-    before_prompt != Some(PermState::Unknown)
+/// the alert, so the pane is the only way forward. macOS 27.3 never shows it,
+/// not even the first time. Without the SPI the old prompt-then-open path stays.
+fn accessibility_grant_opens_pane(
+    before_prompt: Option<PermState>,
+    protection_override: bool,
+) -> bool {
+    protection_override || before_prompt != Some(PermState::Unknown)
 }
 
 /// Always prompt: it registers this binary with Launch Services and
@@ -739,11 +775,12 @@ fn accessibility_grant_opens_pane(before_prompt: Option<PermState>) -> bool {
 /// (SOU-116 AC5). Then open the pane only when macOS showed no alert.
 fn request_accessibility_with(
     before_prompt: Option<PermState>,
+    protection_override: bool,
     prompt: impl FnOnce(),
     wait: impl FnOnce(),
     open: impl FnOnce(),
 ) {
-    if accessibility_grant_opens_pane(before_prompt) {
+    if accessibility_grant_opens_pane(before_prompt, protection_override) {
         prompt_then_open_settings(prompt, wait, open);
     } else {
         prompt();
@@ -754,6 +791,7 @@ fn request_accessibility_with(
 fn open_accessibility_settings() {
     request_accessibility_with(
         accessibility_state(),
+        crate::platform::has_protection_override(),
         || {
             on_main(|| {
                 let _ = accessibility_trusted_with_prompt_now(true);
@@ -1338,9 +1376,32 @@ mod tests {
     // SOU-447
     #[test]
     fn only_a_macos_with_partial_access_is_asked_about_sent_keys() {
-        assert!(!sent_keys_blocked_with(false, || panic!("asked")));
-        assert!(!sent_keys_blocked_with(true, || true));
-        assert!(sent_keys_blocked_with(true, || false));
+        assert!(!sent_keys_blocked_with(
+            false,
+            || panic!("asked"),
+            || panic!("asked")
+        ));
+        assert!(!sent_keys_blocked_with(true, || true, || panic!("asked")));
+    }
+
+    // SOU-447
+    #[test]
+    fn a_fresh_process_decides_when_this_one_says_sent_keys_are_blocked() {
+        let blocked = |fresh| sent_keys_blocked_with(true, || false, || fresh);
+        assert!(!blocked(Some(PermState::Granted)), "allowed since launch");
+        assert!(blocked(Some(PermState::Denied)));
+        assert!(blocked(None), "no fresh answer");
+    }
+
+    #[test]
+    fn the_sent_keys_helper_runs_only_on_its_exact_argument() {
+        let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let arg = SENT_KEYS_PREFLIGHT_HELPER_ARG;
+        assert!(is_sent_keys_helper(&args(&["souffle", arg])));
+        assert!(!is_sent_keys_helper(&args(&["souffle", arg, "extra"])));
+        assert!(!is_sent_keys_helper(&args(&["souffle"])));
+        assert_eq!(sent_keys_state(true), PermState::Granted);
+        assert_eq!(sent_keys_state(false), PermState::Denied);
     }
 
     #[test]
@@ -1579,20 +1640,26 @@ mod tests {
     #[test]
     fn grant_opens_the_pane_only_when_macos_shows_no_alert() {
         use std::cell::RefCell;
-        let run = |before: Option<PermState>| {
+        let run = |before: Option<PermState>, protection_override: bool| {
             let order = RefCell::new(Vec::new());
             request_accessibility_with(
                 before,
+                protection_override,
                 || order.borrow_mut().push("prompt"),
                 || order.borrow_mut().push("wait"),
                 || order.borrow_mut().push("open"),
             );
             order.into_inner()
         };
-        assert_eq!(run(Some(PermState::Unknown)), ["prompt"]);
+        assert_eq!(run(Some(PermState::Unknown), false), ["prompt"]);
+        assert_eq!(
+            run(Some(PermState::Unknown), true),
+            ["prompt", "wait", "open"],
+            "macOS 27.3 shows no alert"
+        );
         for before in [Some(PermState::Denied), Some(PermState::Granted), None] {
             assert_eq!(
-                run(before),
+                run(before, false),
                 ["prompt", "wait", "open"],
                 "before = {before:?}"
             );

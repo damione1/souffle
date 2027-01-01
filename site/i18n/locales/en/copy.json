@@ -32,7 +32,7 @@
     "language": "Language"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Dictate and transcribe",
       "meetings, on your Mac."
@@ -250,7 +250,7 @@
       },
       {
         "q": "Does a bot join my meetings?",
-        "a": "No. On macOS 14.4 or later, Soufflé records the sound of your Mac, whatever the call app. On an older macOS it records only your microphone. Tell the others you are recording."
+        "a": "No. Soufflé records the sound of your Mac, whatever the call app. Tell the others you are recording."
       },
       {
         "q": "Which languages can I speak?",
@@ -279,7 +279,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ for dictation, 14.4+ to capture<br>the other participants"
+        "v": "15 or newer"
       },
       {
         "k": "Disk",

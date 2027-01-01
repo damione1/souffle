@@ -16,6 +16,7 @@ export component SettingsPermissionsDialog inherits KitDialog {
     callback hint-action-requested(PermissionKind);
     callback repair-requested();
     callback relaunch-requested();
+    callback help-requested();
 
     callback close-requested();
     title: @tr("settings.permissionsDialog.title");
@@ -51,5 +52,6 @@ export component SettingsPermissionsDialog inherits KitDialog {
         hint-action-requested(kind) => { root.hint-action-requested(kind); }
         repair-requested => { root.repair-requested(); }
         relaunch-requested => { root.relaunch-requested(); }
+        help-requested => { root.help-requested(); }
     }
 }

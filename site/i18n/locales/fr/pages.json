@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 ou plus récent pour capter l'autre côté. Avant, seul votre micro est enregistré."
+            "v": "15 ou plus récent"
           },
           {
             "k": "Disque",
@@ -290,7 +290,7 @@
         "facts": [
           "Mac Apple Silicon seulement. Ni Mac Intel, ni Windows, ni Linux.",
           "Eux regroupe toutes les personnes à distance. Il n'y a pas de nom par intervenant.",
-          "Avant macOS 14.4, l'autre côté de l'appel n'est pas capté.",
+          "macOS 15 ou plus récent seulement.",
           "Les résumés sont expérimentaux. Une longue réunion reste difficile pour un petit modèle qui tourne sur un Mac."
         ]
       }

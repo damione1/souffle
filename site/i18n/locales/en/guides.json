@@ -44,7 +44,7 @@
     "description": "Record local meeting transcripts, capture Mac system audio, keep Me/Them sources separate across engines and resume sessions in Soufflé.",
     "intro": "A meeting combines your microphone with the audio playing on your Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere and available Apple Speech separate Me from Them. This distinguishes microphone and system audio; it does not identify each remote participant by name.",
     "steps": [
-      "Use macOS 14.4 or later for system-audio capture and grant the relevant permission. Choose a local engine; Apple Speech additionally requires supported macOS 26 hardware and language assets.",
+      "Grant the permission for system-audio capture. Choose a local engine; Apple Speech additionally requires supported macOS 26 hardware and language assets.",
       "Start a meeting from Home or a calendar event. Check that system audio is active; Mic only means the other participants are not being captured.",
       "Stop the meeting and review the transcript. Choose Resume to add another session, or export the result. To try experimental summaries and compaction, first enable Settings → AI → Summarization."
     ]
@@ -88,6 +88,28 @@
       "Use Settings → System → Data to reveal or export your archive. Back up the data folder before moving or deleting it.",
       "Choose a meeting export for a single transcript, or use the archive export for everything. Connect an MCP client only when you want it to have access to your local transcripts."
     ]
+  },
+  "macos-permissions": {
+    "title": "Allow Soufflé to paste on macOS 27.3",
+    "description": "How to let Soufflé paste your text on macOS 27.3, screen by screen. Then what the macOS warning means, and how to check what Soufflé does.",
+    "intro": "Since macOS 27.3, macOS asks for your permission before Soufflé can paste the text for you. Here is how to give it, in five steps.",
+    "stepsTitle": "What to do",
+    "before": "Worried by the warning? Read first <a href=\"#macos-why\">why macOS shows it</a>, <a href=\"#macos-reads\">what Soufflé reads</a> and <a href=\"#macos-checks\">how to check</a>.",
+    "steps": [
+      "Open System Settings > Privacy & Security > <strong>System & App Protection Override</strong>.",
+      "Click <strong>+</strong>, then <strong>Soufflé</strong>. If it is not offered, click <strong>Choose App…</strong> and pick Soufflé in the Applications folder.",
+      "Click <strong>Override System Protections</strong>, on the left. The blue button only gives limited access.",
+      "macOS shows five warnings. Click <strong>OK</strong> on each line, then <strong>Allow System &amp; App Protection Override</strong> at the bottom.",
+      "Quit Soufflé, then open it again. Check that <strong>Auto-paste after dictation</strong> is on in Settings → Interface. Dictate a sentence: the text lands in your app by itself."
+    ],
+    "shotAlts": [
+      "",
+      "The menu of the + button, with Soufflé under the recent requests.",
+      "The macOS dialog with three buttons: override protections on the left, cancel and choose apps on the right.",
+      "The macOS warning, with an OK button on each of its five lines.",
+      ""
+    ],
+    "after": "The images come from a test version, “Soufflé Nightly”. The photos and the list of apps were removed from the last one."
   },
   "obsidian": {
     "title": "Meeting transcripts in Obsidian",
