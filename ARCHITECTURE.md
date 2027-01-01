@@ -13,7 +13,7 @@ The Cargo workspace lives in `app/`.
 | `souffle` (lib `souffle_lib`) | `app/src` | The backend: audio capture, engines, pipeline, state machine, database, commands, native macOS surfaces. Also the command line (`cli.rs`). |
 | `souffle-slint` | `app/souffle-slint` | The app binary: Slint UI (`ui/*.slint`), its Rust controllers (`src/`), translations (`lang/`). |
 | `souffle-schema` | `app/souffle-schema` | What the app and the MCP sidecar must agree on: SQL identifiers, `SCHEMA_VERSION`, shared row shapes, the paragraph grouper, socket and database file names. |
-| `souffle-mcp` | `app/souffle-mcp` | The MCP server shipped in the bundle. Reads the database read-only over stdio. |
+| `souffle-mcp` | `app/souffle-mcp` | The MCP server shipped in the bundle. Reads the database read-only over stdio. Its queries (`db.rs`) also serve `souffle meeting list` and `show`. |
 | `souffle-typography` | `app/souffle-typography` | Bundled fonts and the typography contract the Slint build script validates. |
 | `tts-fixtures`, `aec-probe` | `app/tts-fixtures`, `app/aec-probe` | Developer tools: spoken-audio fixtures for the engine tests, and an echo cancellation probe. Never shipped. |
 
@@ -229,6 +229,8 @@ SQLite in WAL mode, opened by `Database::open` in `app/src/db/mod.rs`. The schem
 ## Deliberate duplication: the MCP sidecar
 
 `souffle-mcp` opens the same database file read-only and implements its own queries instead of depending on the app crate. That is the point of it: it must build and run without the audio stack, the inference libraries and the UI. What both sides must agree on is declared once in `souffle-schema`. The remaining duplication, the queries themselves, is checked by `app/tests/mcp_sidecar_contract.rs`: it writes through the real app `Database` and reads back through the sidecar, field by field. When you change a table the sidecar reads, that test is the one to run.
+
+The dependency only goes one way. The app crate uses the queries of `souffle-mcp` for `souffle meeting list` and `souffle meeting show`, without its `server` feature: those commands must read a database that another version of the app may be using, and `Database::open` creates or migrates it.
 
 ## Platform
 

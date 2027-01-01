@@ -1,5 +1,5 @@
 //! The command line, by domains: `souffle dictate start`, `souffle transcribe`,
-//! `souffle meeting summarize`. Its help has to be enough to use it.
+//! `souffle meeting list`. Its help has to be enough to use it.
 //!
 //! Transcription drives the same engine trait
 //! (`crate::engine::TranscriptionEngine`) used by the app, on the calling
@@ -9,6 +9,8 @@
 //!
 //! The binary is the app too: `try_run_headless` is called from `main` before
 //! the app boots, and [`Launch`] tells a command from an app that macOS starts.
+
+mod meetings;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -46,6 +48,7 @@ const ROOT_HELP: &str = r#"A dictation, from start to end:
 
 More examples:
   souffle transcribe recording.wav
+  souffle meeting list --limit 5
   souffle models list --json
 
 Add --help to any command to see what it needs, what it prints and its exit codes:
@@ -122,11 +125,53 @@ Exit codes:
   2  The transcription failed"#;
 
 const MEETING_HELP: &str =
-    r#"The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP server."#;
+    r#"The id of a meeting comes from `souffle meeting list`. `list` and `show` only read."#;
+
+const LIST_MEETINGS_HELP: &str = r#"Newest first, and all of them without --limit. Soufflé does not have to be open, and nothing is
+changed: the database is opened read-only.
+DATE is a day (2026-03-09) or a date and time (2026-03-09T14:30, 2026-03-09T14:30:00+01:00), in
+UTC without an offset. A day alone means midnight, when it starts: for the meetings of March 9,
+use --from 2026-03-09 --to 2026-03-10.
+
+Output, on stdout:
+  One line per meeting: id, start in UTC, duration, title. The duration of a meeting that is
+  still being recorded is "in progress". Without any meeting, nothing.
+  With --json, an array on one line, of objects: id, title, started_at, ended_at, is_ongoing,
+  duration_seconds, participants, has_summary, has_compact, has_notes. While a meeting is
+  recorded, ended_at is null and is_ongoing is true.
+
+Examples:
+  souffle meeting list --limit 5
+  souffle meeting list --from 2026-03-01 --to 2026-04-01 --json
+
+Exit codes:
+  0  The list was printed, even empty
+  1  Wrong command line, or missing or unreadable database"#;
+
+const SHOW_HELP: &str = r#"The id comes from `souffle meeting list`. Soufflé does not have to be open, and nothing is
+changed: the database is opened read-only.
+The last sentences of a meeting that is still being recorded may be missing: Soufflé saves them
+a few at a time.
+
+Output, on stdout:
+  The meeting in Markdown: title, dates in UTC, duration, participants, notes, summary,
+  decisions, action items, open questions and transcript, without the empty parts.
+  With --json, one object on one line: id, title, started_at, ended_at, is_ongoing,
+  duration_seconds, transcript, compact_transcript, summary, structured_summary (decisions,
+  action_items, open_questions), notes and metadata (participants, calendar_event_id,
+  summary_model, summary_generated_at, segment_count). What is missing is null.
+
+Examples:
+  souffle meeting show MEETING_ID > meeting.md
+  souffle meeting show MEETING_ID --json
+
+Exit codes:
+  0  The meeting was printed
+  1  Wrong command line, unknown meeting, or missing or unreadable database"#;
 
 const SUMMARIZE_HELP: &str = r#"Apple Intelligence, or Ollama with a model, must be ready to use.
 It waits until the summary is written. The options change this run only, not the settings of
-Soufflé. The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP server.
+Soufflé. The id of a meeting comes from `souffle meeting list`.
 
 Output, on stdout:
   The meeting with its summary, as JSON. With --json, on one line.
@@ -141,8 +186,7 @@ Exit codes:
 
 const COMPACT_HELP: &str = r#"The meeting must be stopped. A compact transcript that is up to date is printed as it is.
 Otherwise it is written first, and the compression model is downloaded if it is missing
-(about 713 MB). The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP
-server.
+(about 713 MB). The id of a meeting comes from `souffle meeting list`.
 
 Output, on stdout:
   The compact transcript. With --json, an object that also holds model, rate, generated_at,
@@ -167,7 +211,7 @@ Exit codes:
   0  The list was printed
   1  Wrong command line"#;
 
-/// Dictate, transcribe audio files and summarize meetings with Soufflé, on this Mac
+/// Dictate, transcribe audio files, read and summarize meetings with Soufflé, on this Mac
 #[derive(Parser, Debug)]
 #[command(
     name = "souffle",
@@ -194,7 +238,7 @@ enum Action {
     /// Transcribe a WAV file and print the text
     #[command(after_help = TRANSCRIBE_HELP)]
     Transcribe(Transcription),
-    /// Work on a meeting stored in Soufflé: summarize, compact
+    /// Work on the meetings stored in Soufflé: list, show, summarize, compact
     #[command(subcommand, after_help = MEETING_HELP)]
     Meeting(MeetingAction),
     /// See the speech models and which ones are installed: list
@@ -262,6 +306,12 @@ struct Transcription {
 
 #[derive(Subcommand, Debug, PartialEq, Eq)]
 enum MeetingAction {
+    /// List the meetings, newest first
+    #[command(after_help = LIST_MEETINGS_HELP)]
+    List(meetings::Listing),
+    /// Print a meeting: its notes, summary and transcript
+    #[command(after_help = SHOW_HELP)]
+    Show(meetings::Showing),
     /// Summarize a meeting, save the summary with it and print the meeting
     #[command(after_help = SUMMARIZE_HELP)]
     Summarize {
@@ -332,7 +382,9 @@ impl Action {
             )
             | Self::Transcribe(Transcription { json, .. })
             | Self::Meeting(
-                MeetingAction::Summarize {
+                MeetingAction::List(meetings::Listing { json, .. })
+                | MeetingAction::Show(meetings::Showing { json, .. })
+                | MeetingAction::Summarize {
                     meeting: StoredMeeting { json, .. },
                     ..
                 }
@@ -650,20 +702,26 @@ impl SummaryOverrides {
     }
 }
 
+/// The database to use when the command line gives `path`.
+fn database_path(path: Option<&Path>) -> PathBuf {
+    path.map(Path::to_path_buf)
+        .or_else(|| std::env::var_os("SOUFFLE_DB").map(PathBuf::from))
+        .unwrap_or_else(|| crate::constants::app_data_dir().join(crate::constants::DB_FILENAME))
+}
+
 fn run_meeting_action(action: &MeetingAction) -> i32 {
-    let (MeetingAction::Summarize { meeting, .. } | MeetingAction::Compact(meeting)) = action;
+    let (meeting, overrides) = match action {
+        MeetingAction::List(listing) => return meetings::list(listing),
+        MeetingAction::Show(showing) => return meetings::show(showing),
+        MeetingAction::Summarize { meeting, overrides } => (meeting, Some(overrides)),
+        MeetingAction::Compact(meeting) => (meeting, None),
+    };
     let result = (|| -> Result<serde_json::Value, String> {
         use std::sync::{
             Arc, Mutex,
             atomic::{AtomicU32, AtomicU64},
         };
-        let path = meeting
-            .database
-            .clone()
-            .or_else(|| std::env::var_os("SOUFFLE_DB").map(PathBuf::from))
-            .unwrap_or_else(|| {
-                crate::constants::app_data_dir().join(crate::constants::DB_FILENAME)
-            });
+        let path = database_path(meeting.database.as_deref());
         let db = Arc::new(crate::db::Database::open(&path)?);
         let mut settings = crate::settings::AppSettings::load_read_only(&db)?;
         let (_audio, rx) = crossbeam_channel::unbounded();
@@ -682,15 +740,12 @@ fn run_meeting_action(action: &MeetingAction) -> i32 {
         ));
         crate::async_runtime::block_on(async {
             let id = &meeting.id;
-            let overrides = match action {
-                MeetingAction::Compact(_) => {
-                    let compact =
-                        crate::commands::generate_compact_transcript(state, id.clone(), false)
-                            .await
-                            .map_err(|error| error.to_string())?;
-                    return serde_json::to_value(compact).map_err(|e| e.to_string());
-                }
-                MeetingAction::Summarize { overrides, .. } => overrides,
+            let Some(overrides) = overrides else {
+                let compact =
+                    crate::commands::generate_compact_transcript(state, id.clone(), false)
+                        .await
+                        .map_err(|error| error.to_string())?;
+                return serde_json::to_value(compact).map_err(|e| e.to_string());
             };
             overrides.apply(&mut settings);
             let model = match &overrides.summary_model {
@@ -1410,7 +1465,7 @@ mod tests {
     /// SOU-444 AC3: what each command takes, and nothing else.
     #[test]
     fn an_option_is_only_taken_by_the_commands_that_use_it() {
-        let options: [(&[&str], &[&[&str]]); 11] = [
+        let options: [(&[&str], &[&[&str]]); 14] = [
             (&["--app", "Herdr"], &[&["dictate", "start"]]),
             (&["--engine", "x"], &[&["transcribe", "x.wav"]]),
             (&["--model", "x"], &[&["transcribe", "x.wav"]]),
@@ -1431,10 +1486,15 @@ mod tests {
             (
                 &["--database", "x.db"],
                 &[
+                    &["meeting", "list"],
+                    &["meeting", "show", "id"],
                     &["meeting", "summarize", "id"],
                     &["meeting", "compact", "id"],
                 ],
             ),
+            (&["--from", "2026-03-01"], &[&["meeting", "list"]]),
+            (&["--to", "2026-03-01"], &[&["meeting", "list"]]),
+            (&["--limit", "5"], &[&["meeting", "list"]]),
             (&["--json"], &COMMANDS),
             (&["--aec-replay", "x.wav"], &[]),
         ];
@@ -1452,11 +1512,13 @@ mod tests {
         }
     }
 
-    const COMMANDS: [&[&str]; 8] = [
+    const COMMANDS: [&[&str]; 10] = [
         &["dictate", "start"],
         &["dictate", "stop"],
         &["dictate", "cancel"],
         &["transcribe", "x.wav"],
+        &["meeting", "list"],
+        &["meeting", "show", "id"],
         &["meeting", "summarize", "id"],
         &["meeting", "compact", "id"],
         &["models", "list"],
@@ -1472,7 +1534,7 @@ mod tests {
                 &["dictate", "transcribe", "meeting", "models", "engines"][..],
             ),
             (&["dictate"], &["start", "stop", "cancel"]),
-            (&["meeting"], &["summarize", "compact"]),
+            (&["meeting"], &["list", "show", "summarize", "compact"]),
             (&["models"], &["list"]),
             (&["engines"], &["list"]),
         ] {
@@ -1519,6 +1581,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_help_of_the_meetings_says_how_to_find_and_read_one() {
+        let shown = |command| help(Launch::Command, &["meeting", command, "--help"]);
+        for (command, said) in [
+            ("list", "all of them without --limit"),
+            ("list", "opened read-only"),
+            ("list", "is_ongoing"),
+            ("list", "\n  0  The list was printed, even empty"),
+            ("show", "opened read-only"),
+            (
+                "show",
+                "last sentences of a meeting that is still being recorded may be missing",
+            ),
+            ("show", "\n  1  Wrong command line, unknown meeting"),
+        ] {
+            assert!(shown(command).contains(said), "{said}: {}", shown(command));
+        }
+        for command in ["show", "summarize", "compact"] {
+            let shown = shown(command);
+            assert!(shown.contains("`souffle meeting list`"), "{shown}");
+            assert!(!shown.contains("list_meetings"), "{shown}");
+        }
+    }
+
     /// SOU-444 AC6.
     #[test]
     fn what_a_command_does_not_know_is_refused_with_what_to_type() {
@@ -1536,6 +1622,13 @@ mod tests {
             (&["dictate", "stop", "--app", "Herdr"], "'--app'", "--json"),
             (&["transcribe"], "<WAV>", "--engine <ID>"),
             (&["meeting", "summarize"], "<ID>", "--summary-model <ID>"),
+            (&["meeting", "show"], "<ID>", "--database <PATH>"),
+            (
+                &["meeting", "list", "--from", "yesterday"],
+                "'yesterday'",
+                "--from <DATE>",
+            ),
+            (&["meeting", "list", "--limit", "0"], "'0'", "--limit <N>"),
             (&["models", "lits"], "'list'", "  list "),
         ] {
             let (message, json) = refusal(Launch::Command, line);
