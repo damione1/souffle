@@ -1394,6 +1394,94 @@
           "p": "La ricerca lo trova per nome del file e per contenuto, e il filtro <em>File</em> mostra solo i file. Fa parte dell'archivio esportato da Impostazioni → Sistema → Dati. Il server MCP non lo legge."
         }
       ]
+    },
+    {
+      "id": "obsidian-needs",
+      "h": "Che cosa ti serve",
+      "blocks": [
+        {
+          "p": "Obsidian 1.13 o successivo su un Mac, e Soufflé 0.24.0 o successivo nella cartella Applicazioni. <a href=\"https://community.obsidian.md/plugins/souffle\">La pagina del plugin</a> nel catalogo di Obsidian ha un pulsante per installarlo."
+        },
+        {
+          "p": "Un’importazione parte solo quando esegui il comando."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-notes",
+      "h": "Che cosa contiene una nota",
+      "blocks": [
+        {
+          "p": "Ogni riunione conclusa ha una nota, che prende il nome dalla data e dal titolo. Contiene i tuoi appunti della riunione, il riepilogo, le decisioni, le attività e la trascrizione. I nomi sono nella proprietà <code>participants</code>, così puoi usarli come filtro."
+        },
+        {
+          "p": "Scrivi dove vuoi fuori dalle sezioni e spunta le attività: l’importazione conserva entrambe le cose. Se modifichi una sezione, il plugin la lascia com’è e continua ad aggiornare le altre."
+        },
+        {
+          "p": "Se usi lo stesso vault su due Mac, scegli una cartella diversa su ciascuno. Questa impostazione resta su ogni Mac."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-data",
+      "h": "I tuoi dati",
+      "blocks": [
+        {
+          "p": "Il plugin non fa richieste di rete. Legge le riunioni sul tuo Mac, tramite <a href=\"/it/docs/mcp-and-command-line/\">il server MCP</a> incluso in Soufflé, e non chiede mai le tue dettature. Le trascrizioni diventano note normali: se il tuo vault è sincronizzato o condiviso, lo seguono."
+        },
+        {
+          "p": "Il plugin è open source. <a href=\"https://github.com/damione1/obsidian-souffle#readme\">Il suo README</a> (in inglese) spiega che cosa viene conservato, che cosa viene aggiornato e i limiti noti."
+        }
+      ]
+    },
+    {
+      "id": "herdr-needs",
+      "h": "Che cosa ti serve",
+      "blocks": [
+        {
+          "p": "<a href=\"https://herdr.dev\">Herdr</a> per macOS su Apple Silicon, e Soufflé 0.24.0 o successivo, aperto. L’opzione del primo passaggio permette anche ad altri programmi del tuo Mac, non solo a Herdr, di avviare una dettatura. Vedi <a href=\"/it/docs/mcp-and-command-line/#cli\">la guida alla riga di comando</a>."
+        },
+        {
+          "p": "L’agente che installa la mod controlla prima Soufflé. Per installarla a mano, segui <a href=\"https://github.com/damione1/herdr-souffle#readme\">il README</a> (in inglese)."
+        }
+      ]
+    },
+    {
+      "id": "herdr-shortcuts",
+      "h": "Scorciatoie suggerite",
+      "blocks": [
+        {
+          "table": [
+            [
+              "<kbd>Cmd+Alt+S</kbd>",
+              "Dettare all’agente in cui ti trovi. Premi di nuovo per fermare e inviare."
+            ],
+            [
+              "<kbd>Cmd+Alt+1</kbd> a <kbd>4</kbd>",
+              "Dettare alla conversazione associata a quel numero, da qualsiasi punto di Herdr."
+            ],
+            [
+              "<kbd>Cmd+Alt+Shift+S</kbd>",
+              "Annullare. Non viene inviato nulla."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herdr-limits",
+      "h": "Prima di parlare",
+      "blocks": [
+        {
+          "p": "Il messaggio viene inviato con Invio appena è pronto: non lo rileggi prima."
+        },
+        {
+          "p": "Se l’agente si è chiuso, è cambiato o attende una risposta, il testo resta nella barra e decidi tu. Dopo un annullamento, le parole restano nella cronologia di Soufflé. Una dettatura si ferma da sola dopo nove minuti."
+        },
+        {
+          "p": "La trascrizione avviene sul tuo Mac. L’agente riceve poi il testo e può inviarlo al proprio fornitore di AI."
+        }
+      ]
     }
   ],
   "startHere": "Non conosci ancora Soufflé?",
@@ -1404,7 +1492,11 @@
   "quickStart": "Inizia da qui",
   "nextSteps": "Prossimi passi",
   "updated": "Aggiornato il",
-  "updatedDate": "29 dicembre 2026",
+  "updatedDate": "31 dicembre 2026",
   "readGuide": "Guida:",
-  "experimental": "Sperimentale"
+  "experimental": "Sperimentale",
+  "integrations": {
+    "title": "Integrazioni",
+    "intro": "Usa Soufflé con le app che hai già."
+  }
 }

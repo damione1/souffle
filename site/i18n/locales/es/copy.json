@@ -150,7 +150,9 @@
     "sub": "Soufflé propone un modelo para tu idioma y puedes elegir otro cuando quieras. Todos se ejecutan en tu Mac.",
     "choose": "Idioma de dictado",
     "other": "Otro idioma",
-    "brief": { "pt-BR": "Portugués" },
+    "brief": {
+      "pt-BR": "Portugués"
+    },
     "advice": "Nuestro consejo",
     "others": "Otras opciones",
     "size": "Tamaño",
@@ -221,6 +223,23 @@
     ],
     "more": "La exportación y la carpeta de datos se explican en la documentación.",
     "moreTools": "Conecta tu asistente o usa la línea de comandos"
+  },
+  "integrations": {
+    "title": "Funciona con tus herramientas.",
+    "items": {
+      "obsidian": {
+        "h": "Obsidian",
+        "d": "Tus reuniones terminadas se convierten en notas de tu bóveda."
+      },
+      "herdr": {
+        "h": "Herdr",
+        "d": "Dicta a tus agentes de IA con la voz."
+      },
+      "mcp-and-command-line": {
+        "h": "Asistentes de IA, por MCP",
+        "d": "Claude y otros clientes MCP pueden buscar en tus reuniones y dictados."
+      }
+    }
   },
   "questions": {
     "title": "Antes de descargar.",

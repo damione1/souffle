@@ -89,6 +89,26 @@
       "Per una sola trascrizione esporta la riunione; per avere tutto esporta l'archivio. Collega un client MCP solo se vuoi dargli accesso alle trascrizioni locali."
     ]
   },
+  "obsidian": {
+    "title": "Le tue riunioni in Obsidian",
+    "description": "Archivia le riunioni di Soufflé come note di Obsidian: trascrizione, riepilogo, decisioni e attività. Reimporta senza perdere ciò che hai scritto.",
+    "intro": "Il plugin Souffle trasforma ogni riunione conclusa in una nota del tuo vault. Ripeti l’importazione quando vuoi: le note vengono aggiornate senza duplicati e ciò che hai scritto resta.",
+    "steps": [
+      "In Obsidian, installa il plugin della community chiamato Souffle, senza accento, poi attivalo.",
+      "Apri la palette dei comandi, esegui “Souffle: Import meetings” e scegli una cartella per le note.",
+      "Esegui di nuovo il comando quando vuoi le nuove riunioni e le modifiche."
+    ]
+  },
+  "herdr": {
+    "title": "Dettare ai tuoi agenti in Herdr",
+    "description": "Parla ai tuoi agenti AI in Herdr con Soufflé. Scegli un agente, premi un tasto e parla: la trascrizione avviene sul tuo Mac.",
+    "intro": "Soufflé for Herdr aggiunge una barra di dettatura a Herdr. Fai clic su un agente, premi un tasto e parla. Il testo va a quell’agente, anche se cambi scheda mentre parli.",
+    "steps": [
+      "In Soufflé, attiva “Consenti ad altri programmi di avviare una dettatura” in Impostazioni → Sistema → Riga di comando. L’opzione è disattivata per impostazione predefinita.",
+      "Chiedi a un agente in Herdr di installare la mod da github.com/damione1/herdr-souffle, poi scegli le scorciatoie.",
+      "Fai clic su un agente, premi la scorciatoia, attendi il punto rosso e parla. Premila di nuovo per inviare."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Server MCP locale e riga di comando",
     "description": "Lascia che Claude Desktop, Claude Code o un altro client MCP cerchi nelle tue riunioni e dettature di Soufflé. Server locale, in sola lettura, gratuito.",

@@ -379,6 +379,7 @@ pub struct NotificationStrings {
     pub paste_override_missing: Notice,
     pub paste_override_missing_saved: Notice,
     pub paste_unconfirmed: Notice,
+    pub paste_no_window: Notice,
     pub paste_failed: Notice,
     pub paste_failed_saved: Notice,
 }
@@ -535,6 +536,7 @@ mod tests {
                     paste_override_missing,
                     paste_override_missing_saved,
                     paste_unconfirmed,
+                    paste_no_window,
                     paste_failed,
                     paste_failed_saved,
                 },
@@ -641,6 +643,7 @@ mod tests {
             paste_override_missing,
             paste_override_missing_saved,
             paste_unconfirmed,
+            paste_no_window,
             paste_failed,
             paste_failed_saved,
         ] {

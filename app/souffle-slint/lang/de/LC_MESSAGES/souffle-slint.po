@@ -654,6 +654,10 @@ msgstr "Alias sichern"
 msgid "dictionary.alias.save"
 msgstr "Sichern"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "Die aktive App hatte kein Fenster auf dem Bildschirm, der Text ist vielleicht nicht angekommen. Er wurde in die Zwischenablage kopiert: Klicke dorthin, wo er stehen soll, und drücke ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "macOS hat das Einsetzen vielleicht blockiert. Der Text wurde in die Zwischenablage kopiert: Drücke ⌘V, falls er nicht angekommen ist. Prüfe dann Soufflé unter Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."

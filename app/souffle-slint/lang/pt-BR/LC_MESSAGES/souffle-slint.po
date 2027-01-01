@@ -654,6 +654,10 @@ msgstr "Salvar alias"
 msgid "dictionary.alias.save"
 msgstr "Salvar"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "O app ativo não tinha nenhuma janela na tela, e o texto pode não ter chegado. Ele foi copiado para a área de transferência: clique onde ele deve ficar e pressione ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "O macOS pode ter bloqueado a colagem. O texto foi copiado para a área de transferência: pressione ⌘V se ele não chegou. Depois, verifique o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps."

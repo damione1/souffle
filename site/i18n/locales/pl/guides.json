@@ -89,6 +89,26 @@
       "Wyeksportuj spotkanie, jeśli potrzebujesz jednej transkrypcji, albo całe archiwum. Klienta MCP podłącz tylko wtedy, gdy ma mieć dostęp do Twoich lokalnych transkrypcji."
     ]
   },
+  "obsidian": {
+    "title": "Transkrypcje spotkań w Obsidianie",
+    "description": "Zapisuj spotkania z Soufflé jako notatki w Obsidianie: transkrypcja, podsumowanie, decyzje i zadania. To, co napiszesz, zostaje.",
+    "intro": "Wtyczka Souffle zamienia każde zakończone spotkanie w notatkę w Twoim sejfie. Powtarzaj import, kiedy chcesz: notatki są aktualizowane bez duplikatów, a to, co napiszesz, zostaje.",
+    "steps": [
+      "W Obsidianie zainstaluj wtyczkę społeczności o nazwie Souffle, bez akcentu, i włącz ją.",
+      "Otwórz paletę poleceń, uruchom „Souffle: Import meetings” i wybierz folder na notatki.",
+      "Uruchom polecenie ponownie, gdy chcesz pobrać nowe spotkania i zmiany."
+    ]
+  },
+  "herdr": {
+    "title": "Dyktowanie agentom w Herdr",
+    "description": "Mów do swoich agentów AI w Herdr dzięki Soufflé. Wybierz agenta, naciśnij klawisz i mów: transkrypcja odbywa się na Twoim Macu.",
+    "intro": "Soufflé for Herdr dodaje do Herdr pasek dyktowania. Kliknij agenta, naciśnij klawisz i mów. Tekst trafia do tego agenta, nawet jeśli w trakcie mówienia przejdziesz na inną kartę.",
+    "steps": [
+      "W Soufflé włącz opcję „Zezwalaj innym programom na rozpoczynanie dyktowania” w Ustawienia → System → Wiersz poleceń. Domyślnie jest wyłączona.",
+      "Poproś agenta w Herdr o zainstalowanie moda z github.com/damione1/herdr-souffle i wybierz skróty.",
+      "Kliknij agenta, naciśnij skrót, poczekaj na czerwoną kropkę i mów. Naciśnij ponownie, aby wysłać."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Lokalny serwer MCP i wiersz poleceń",
     "description": "Pozwól, by Claude Desktop, Claude Code lub inny klient MCP przeszukiwał Twoje spotkania i dyktowania w Soufflé. Lokalnie, tylko do odczytu, bezpłatnie.",

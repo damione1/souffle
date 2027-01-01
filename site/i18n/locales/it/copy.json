@@ -150,7 +150,9 @@
     "sub": "Soufflé propone un modello per la tua lingua e puoi sceglierne un altro in qualsiasi momento. Funzionano tutti sul tuo Mac.",
     "choose": "Lingua di dettatura",
     "other": "Altra lingua",
-    "brief": { "pt-BR": "Portoghese" },
+    "brief": {
+      "pt-BR": "Portoghese"
+    },
     "advice": "Il nostro consiglio",
     "others": "Altre scelte",
     "size": "Dimensioni",
@@ -221,6 +223,23 @@
     ],
     "more": "Esportazione e cartella dei dati sono spiegate nelle guide.",
     "moreTools": "Collega il tuo assistente o usa la riga di comando"
+  },
+  "integrations": {
+    "title": "Funziona con i tuoi strumenti.",
+    "items": {
+      "obsidian": {
+        "h": "Obsidian",
+        "d": "Le tue riunioni concluse diventano note nel tuo vault."
+      },
+      "herdr": {
+        "h": "Herdr",
+        "d": "Detta ai tuoi agenti AI con la voce."
+      },
+      "mcp-and-command-line": {
+        "h": "Assistenti AI, tramite MCP",
+        "d": "Claude e altri client MCP possono cercare nelle tue riunioni e dettature."
+      }
+    }
   },
   "questions": {
     "title": "Prima di scaricare.",

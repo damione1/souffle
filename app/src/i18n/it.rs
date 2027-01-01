@@ -102,6 +102,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Testo forse non incollato",
             body: "Se il testo non è arrivato, premi ⌘V: è stato copiato. Poi controlla Soufflé in Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app.",
         },
+        paste_no_window: Notice {
+            title: "Testo forse non arrivato",
+            body: "L'app attiva non ha finestre sullo schermo. Fai clic dove va il testo, poi premi ⌘V: è stato copiato.",
+        },
         paste_failed: Notice {
             title: "Impossibile incollare",
             body: "Non è stato possibile incollare automaticamente l'ultima dettatura.",

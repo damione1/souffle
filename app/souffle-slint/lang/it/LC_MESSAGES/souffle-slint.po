@@ -654,6 +654,10 @@ msgstr "Salva alias"
 msgid "dictionary.alias.save"
 msgstr "Salva"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "L'app attiva non aveva finestre sullo schermo e il testo potrebbe non essere arrivato. È stato copiato negli appunti: fai clic dove va, poi premi ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "macOS potrebbe aver impedito di incollare il testo, che è stato copiato negli appunti: premi ⌘V se non è arrivato. Poi controlla Soufflé in Impostazioni di Sistema > Privacy e sicurezza > Ignora protezioni di sistema e app."

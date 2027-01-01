@@ -150,7 +150,9 @@
     "sub": "O Soufflé sugere um modelo para o seu idioma, e você pode escolher outro quando quiser. Todos rodam no seu Mac.",
     "choose": "Idioma do ditado",
     "other": "Outro idioma",
-    "brief": { "pt-BR": "Português" },
+    "brief": {
+      "pt-BR": "Português"
+    },
     "advice": "Nossa sugestão",
     "others": "Outras opções",
     "size": "Tamanho",
@@ -221,6 +223,23 @@
     ],
     "more": "A exportação e a pasta de dados são explicadas na documentação.",
     "moreTools": "Conecte seu assistente ou use a linha de comando"
+  },
+  "integrations": {
+    "title": "Funciona com suas ferramentas.",
+    "items": {
+      "obsidian": {
+        "h": "Obsidian",
+        "d": "Suas reuniões encerradas viram notas no seu cofre."
+      },
+      "herdr": {
+        "h": "Herdr",
+        "d": "Dite para seus agentes de IA com a voz."
+      },
+      "mcp-and-command-line": {
+        "h": "Assistentes de IA, via MCP",
+        "d": "O Claude e outros clientes MCP podem buscar nas suas reuniões e ditados."
+      }
+    }
   },
   "questions": {
     "title": "Antes de baixar.",

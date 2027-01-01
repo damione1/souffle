@@ -89,6 +89,26 @@
       "Exportez une réunion pour une transcription précise, ou l'archive entière pour l'ensemble. Connectez un client MCP seulement si vous souhaitez lui donner accès à vos transcriptions locales."
     ]
   },
+  "obsidian": {
+    "title": "Vos réunions dans Obsidian",
+    "description": "Classez vos réunions Soufflé en notes Obsidian : transcription, résumé, décisions et actions. Réimportez sans perdre ce que vous avez écrit.",
+    "intro": "Le plugin Souffle fait de chaque réunion terminée une note dans votre coffre. Relancez l'import quand vous voulez : les notes sont mises à jour sans doublon, et ce que vous avez écrit reste.",
+    "steps": [
+      "Dans Obsidian, installez le plugin de la communauté nommé Souffle, sans accent, puis activez-le.",
+      "Ouvrez la palette de commandes, lancez « Souffle: Import meetings » et choisissez un dossier pour les notes.",
+      "Relancez la commande quand vous voulez les nouvelles réunions et les changements."
+    ]
+  },
+  "herdr": {
+    "title": "Dicter à vos agents dans Herdr",
+    "description": "Parlez à vos agents IA dans Herdr avec Soufflé. Choisissez un agent, appuyez sur une touche et parlez : la transcription se fait sur votre Mac.",
+    "intro": "Soufflé for Herdr ajoute une barre de dictée à Herdr. Cliquez sur un agent, appuyez sur une touche et parlez. Le texte va à cet agent, même si vous changez d'onglet en parlant.",
+    "steps": [
+      "Dans Soufflé, activez « Autoriser d'autres programmes à lancer une dictée » dans Paramètres → Système → Ligne de commande. L'option est désactivée par défaut.",
+      "Demandez à un agent dans Herdr d'installer le mod depuis github.com/damione1/herdr-souffle, puis choisissez vos raccourcis.",
+      "Cliquez sur un agent, appuyez sur votre raccourci, attendez le point rouge et parlez. Appuyez de nouveau pour envoyer."
+    ]
+  },
   "mcp-and-command-line": {
     "title": "Serveur MCP local et ligne de commande",
     "description": "Laissez Claude Desktop, Claude Code ou un autre client MCP chercher dans vos réunions et vos dictées Soufflé. Serveur local, en lecture seule, gratuit.",

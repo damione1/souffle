@@ -654,6 +654,10 @@ msgstr ""
 msgid "dictionary.alias.save"
 msgstr ""
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr ""
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr ""

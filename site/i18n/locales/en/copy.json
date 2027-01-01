@@ -150,7 +150,9 @@
     "sub": "Soufflé suggests a model for your language, and you can choose another one at any time. They all run on your Mac.",
     "choose": "Dictation language",
     "other": "Other language",
-    "brief": { "pt-BR": "Portuguese" },
+    "brief": {
+      "pt-BR": "Portuguese"
+    },
     "advice": "Our advice",
     "others": "Other choices",
     "size": "Size",
@@ -221,6 +223,23 @@
     ],
     "more": "Exports and the data folder are explained in the docs.",
     "moreTools": "Connect your assistant or use the command line"
+  },
+  "integrations": {
+    "title": "Works with the tools you already use.",
+    "items": {
+      "obsidian": {
+        "h": "Obsidian",
+        "d": "Your finished meetings become notes in your vault."
+      },
+      "herdr": {
+        "h": "Herdr",
+        "d": "Dictate to your AI agents by voice."
+      },
+      "mcp-and-command-line": {
+        "h": "AI assistants, via MCP",
+        "d": "Claude and other MCP clients can search your meetings and dictations."
+      }
+    }
   },
   "questions": {
     "title": "Before you download.",

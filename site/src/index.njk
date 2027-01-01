@@ -142,6 +142,20 @@ tags: sitemap
   </div>
 </section>
 
+<section id="integrations" class="band">
+  <div class="sheet act">
+    <h2 class="bill-4">{{ t.integrations.title }}</h2>
+    <div class="points">
+      {%- for entry in guides %}{% if entry.group == "integrations" %}{% set item = t.integrations.items[entry.slug] %}
+      <div>
+        <h3 class="t-m"><a class="point-link" href="{{ docs }}{{ entry.slug }}/">{{ item.h }}{{ icon("arrow", 16) }}</a></h3>
+        <p class="t-xs dim">{{ item.d }}</p>
+      </div>
+      {%- endif %}{% endfor %}
+    </div>
+  </div>
+</section>
+
 {# Limits are answers too: nothing here is folded behind a click. #}
 <section id="questions" class="band">
   <div class="sheet act">

@@ -1394,6 +1394,94 @@
           "p": "Search finds it by file name and by content, and the <em>Files</em> filter shows only files. It is part of the archive exported from Settings → System → Data. The MCP server does not read it."
         }
       ]
+    },
+    {
+      "id": "obsidian-needs",
+      "h": "What you need",
+      "blocks": [
+        {
+          "p": "Obsidian 1.13 or later on a Mac, and Soufflé 0.24.0 or later in the Applications folder. <a href=\"https://community.obsidian.md/plugins/souffle\">The plugin page</a> in the Obsidian directory has a button to install it."
+        },
+        {
+          "p": "An import starts only when you run the command."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-notes",
+      "h": "What is in a note",
+      "blocks": [
+        {
+          "p": "Each finished meeting has one note, named with its date and title. It holds your meeting notes, the summary, decisions, action items and transcript. Names are in the <code>participants</code> property, so you can filter on them."
+        },
+        {
+          "p": "Write anywhere outside the sections and tick action items: an import keeps both. If you edit a section, the plugin leaves it as you wrote it and still updates the others."
+        },
+        {
+          "p": "If you use the same vault on two Macs, choose a different folder on each one. This setting stays on each Mac."
+        }
+      ]
+    },
+    {
+      "id": "obsidian-data",
+      "h": "Your data",
+      "blocks": [
+        {
+          "p": "The plugin makes no network request. It reads your meetings on your Mac, through <a href=\"/docs/mcp-and-command-line/\">the MCP server</a> included in Soufflé, and never asks for your dictations. Transcripts become ordinary notes: if your vault is synced or shared, they go with it."
+        },
+        {
+          "p": "The plugin is open source. <a href=\"https://github.com/damione1/obsidian-souffle#readme\">Its README</a> explains what is kept, what is updated and the known limits."
+        }
+      ]
+    },
+    {
+      "id": "herdr-needs",
+      "h": "What you need",
+      "blocks": [
+        {
+          "p": "<a href=\"https://herdr.dev\">Herdr</a> for macOS on Apple Silicon, and Soufflé 0.24.0 or later, open. The option in the first step lets other programs on your Mac, not only Herdr, start a dictation. See <a href=\"/docs/mcp-and-command-line/#cli\">the command line guide</a>."
+        },
+        {
+          "p": "The agent that installs the mod checks Soufflé first. To install it by hand, follow <a href=\"https://github.com/damione1/herdr-souffle#readme\">the README</a>."
+        }
+      ]
+    },
+    {
+      "id": "herdr-shortcuts",
+      "h": "Suggested shortcuts",
+      "blocks": [
+        {
+          "table": [
+            [
+              "<kbd>Cmd+Alt+S</kbd>",
+              "Dictate to the agent you are in. Press again to stop and send."
+            ],
+            [
+              "<kbd>Cmd+Alt+1</kbd> to <kbd>4</kbd>",
+              "Dictate to the conversation tied to that number, from anywhere in Herdr."
+            ],
+            [
+              "<kbd>Cmd+Alt+Shift+S</kbd>",
+              "Cancel. Nothing is sent."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herdr-limits",
+      "h": "Before you speak",
+      "blocks": [
+        {
+          "p": "The message is sent with Enter as soon as it is ready: you do not review it first."
+        },
+        {
+          "p": "If the agent has quit, changed or is waiting for an answer, the text stays in the bar and you decide. After a cancel, the words stay in the history of Soufflé. A dictation stops by itself after nine minutes."
+        },
+        {
+          "p": "The transcription runs on your Mac. The agent then receives the text and can send it to its own AI provider."
+        }
+      ]
     }
   ],
   "startHere": "New to Soufflé?",
@@ -1404,7 +1492,11 @@
   "quickStart": "Start here",
   "nextSteps": "Next steps",
   "updated": "Updated",
-  "updatedDate": "December 29, 2026",
+  "updatedDate": "December 31, 2026",
   "readGuide": "Guide:",
-  "experimental": "Experimental"
+  "experimental": "Experimental",
+  "integrations": {
+    "title": "Integrations",
+    "intro": "Use Soufflé with the apps you already have."
+  }
 }
