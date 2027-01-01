@@ -3542,6 +3542,10 @@ msgstr ""
 msgid "permissions.override.denied"
 msgstr ""
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr ""
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr ""

@@ -89,6 +89,28 @@
       "Exporta una reunión si solo necesitas una transcripción, o exporta todos los datos si lo quieres todo. Conecta un cliente MCP solo cuando quieras darle acceso a tus transcripciones locales."
     ]
   },
+  "macos-permissions": {
+    "title": "Permitir que Soufflé pegue texto en macOS 27.3",
+    "description": "Cómo permitir que Soufflé pegue tu texto en macOS 27.3, pantalla a pantalla. Y qué significa el aviso de macOS y cómo comprobar lo que hace Soufflé.",
+    "intro": "Desde macOS 27.3, macOS te pide permiso antes de que Soufflé pueda pegar el texto por ti. Aquí tienes cómo darlo, en cinco pasos.",
+    "stepsTitle": "Qué tienes que hacer",
+    "before": "¿Te preocupa el aviso? Lee primero <a href=\"#macos-why\">por qué lo muestra macOS</a>, <a href=\"#macos-reads\">qué lee Soufflé</a> y <a href=\"#macos-checks\">cómo comprobarlo</a>.",
+    "steps": [
+      "Abre Ajustes del Sistema > Privacidad y seguridad > <strong>Anulación de las protecciones del sistema y las apps</strong>. En Latinoamérica, este ajuste se llama “Anular protección del sistema y de las apps”.",
+      "Haz clic en <strong>+</strong> y luego en <strong>Soufflé</strong>. Si no aparece, haz clic en <strong>Seleccionar app…</strong> y elige Soufflé en la carpeta Aplicaciones.",
+      "Haz clic en <strong>Anular protecciones del sistema</strong>, a la izquierda. El botón azul solo da un acceso limitado.",
+      "macOS muestra cinco advertencias. Haz clic en <strong>Aceptar</strong> en cada línea y después en <strong>Permitir anular las protecciones del sistema y las apps</strong>, abajo (en Latinoamérica: “Permitir anular la protección del sistema y de las apps”).",
+      "Sal de Soufflé y vuelve a abrirlo. Comprueba que <strong>Pegado automático tras dictar</strong> está activado en Ajustes → Interfaz. Dicta una frase: el texto aparece por sí solo en tu app."
+    ],
+    "shotAlts": [
+      "",
+      "El menú del botón +, con Soufflé entre las solicitudes recientes.",
+      "La ventana de macOS con tres botones: anular las protecciones a la izquierda, cancelar y seleccionar apps a la derecha.",
+      "El aviso de macOS, con un botón Aceptar en cada una de sus cinco líneas.",
+      ""
+    ],
+    "after": "Las imágenes son de un Mac en inglés y de una versión de prueba, “Soufflé Nightly”. En la última se han quitado las fotos y la lista de apps."
+  },
   "obsidian": {
     "title": "Tus reuniones en Obsidian",
     "description": "Guarda tus reuniones de Soufflé como notas de Obsidian: transcripción, resumen, decisiones y tareas. Vuelve a importar sin perder lo que escribiste.",

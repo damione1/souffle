@@ -89,6 +89,28 @@
       "Exporteer één vergadering voor een los transcript, of het archief voor alles. Verbind een MCP-client alleen als je wilt dat die toegang krijgt tot je lokale transcripten."
     ]
   },
+  "macos-permissions": {
+    "title": "Soufflé laten plakken op macOS 27.3",
+    "description": "Zo laat je Soufflé je tekst plakken op macOS 27.3, scherm voor scherm. En: wat de waarschuwing van macOS betekent en hoe je nagaat wat Soufflé doet.",
+    "intro": "Sinds macOS 27.3 vraagt macOS om je toestemming voordat Soufflé de tekst voor je kan plakken. Zo geef je die, in vijf stappen.",
+    "stepsTitle": "Wat je moet doen",
+    "before": "Maak je je zorgen over de waarschuwing? Lees dan eerst <a href=\"#macos-why\">waarom macOS die toont</a>, <a href=\"#macos-reads\">wat Soufflé leest</a> en <a href=\"#macos-checks\">hoe je dat controleert</a>.",
+    "steps": [
+      "Open Systeeminstellingen > Privacy en beveiliging > <strong>Opheffing systeem- en appbeveiliging</strong>.",
+      "Klik op <strong>+</strong> en dan op <strong>Soufflé</strong>. Staat Soufflé er niet bij, klik dan op <strong>Kies app…</strong> en kies Soufflé in de map Apps.",
+      "Klik links op <strong>Opheffing systeembeveiligingen</strong>. De blauwe knop geeft maar beperkte toegang.",
+      "macOS toont vijf waarschuwingen. Klik bij elke regel op <strong>OK</strong> en daarna onderaan op <strong>Sta 'Opheffing systeem- en appbeveiliging' toe</strong>.",
+      "Stop Soufflé en open de app opnieuw. Controleer of <strong>Plak automatisch na dicteren</strong> aanstaat in Instellingen → Interface. Dicteer een zin: de tekst verschijnt vanzelf in je app."
+    ],
+    "shotAlts": [
+      "",
+      "Het menu van de plusknop, met Soufflé onder de recente aanvragen.",
+      "Het venster van macOS met drie knoppen: links beveiligingen opheffen, rechts annuleren en apps kiezen.",
+      "De waarschuwing van macOS, met een OK-knop op elk van de vijf regels.",
+      ""
+    ],
+    "after": "De afbeeldingen komen van een Mac in het Engels en uit een testversie, “Soufflé Nightly”. Uit de laatste zijn de foto's en de lijst met apps weggehaald."
+  },
   "obsidian": {
     "title": "Je vergaderingen in Obsidian",
     "description": "Bewaar je Soufflé-vergaderingen als Obsidian-notities: transcript, samenvatting, besluiten en actiepunten. Wat jij schrijft, blijft staan.",

@@ -543,7 +543,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:47
 msgid "home.paste.overrideDenied"
-msgstr "Не вдалося вставити: Soufflé не має доступу в розділі «Дозвіл на обхід захисту системи та програм». Текст скопійовано в буфер обміну."
+msgstr "Не вдалося вставити: Soufflé не має доступу в розділі «Обхід захисту системи та програм». Текст скопійовано в буфер обміну."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -671,7 +671,7 @@ msgstr "Активна програма не мала вікна на екран
 
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
-msgstr "Можливо, macOS заблокувала вставлення. Текст скопійовано в буфер обміну: натисніть ⌘V, якщо він не надійшов. Потім перевірте Soufflé тут: Системні параметри > Приватність і безпека > Дозвіл на обхід захисту системи та програм."
+msgstr "Можливо, macOS заблокувала вставлення. Текст скопійовано в буфер обміну: натисніть ⌘V, якщо він не надійшов. Потім перевірте Soufflé тут: Системні параметри > Приватність і безпека > Обхід захисту системи та програм."
 
 #: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
@@ -1985,7 +1985,7 @@ msgstr "Зачекайте, доки модель вивантажиться."
 
 #: ui/components/accessibility_text.slint:7
 msgid "permissions.override"
-msgstr "Дозвіл на обхід захисту системи та програм"
+msgstr "Обхід захисту системи та програм"
 
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
@@ -2174,7 +2174,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:39
 msgid "settings.interface.shortcutOverride"
-msgstr "Скорочення з однієї клавіші не працюватиме, доки Soufflé не матиме доступу в розділі «Дозвіл на обхід захисту системи та програм»."
+msgstr "Скорочення з однієї клавіші не працюватиме, доки Soufflé не матиме доступу в розділі «Обхід захисту системи та програм»."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2276,7 +2276,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Без доступу «Дозвіл на обхід захисту системи та програм» текст потрапить до історії й не буде вставлений."
+msgstr "Без доступу «Обхід захисту системи та програм» текст потрапить до історії й не буде вставлений."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3676,7 +3676,11 @@ msgstr "Доступність"
 
 #: ui/components/accessibility_text.slint:11
 msgid "permissions.override.denied"
-msgstr "Немає доступу? Відкрийте Системні параметри > Приватність і безпека > Дозвіл на обхід захисту системи та програм."
+msgstr "Немає доступу? Відкрийте Системні параметри > Приватність і безпека > Обхід захисту системи та програм."
+
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Переглянути інструкцію"
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3715,7 +3719,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:15
 msgid "permissions.override.enable"
-msgstr "Дозвольте доступ для Soufflé тут: Системні параметри > Приватність і безпека > Дозвіл на обхід захисту системи та програм."
+msgstr "Дозвольте доступ для Soufflé тут: Системні параметри > Приватність і безпека > Обхід захисту системи та програм."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3731,7 +3735,7 @@ msgstr "Доступність працює, відновлювати нічог
 
 #: ui/components/accessibility_text.slint:31
 msgid "permissions.override.duplicateInstall"
-msgstr "Установлено ще одну копію Soufflé ({}). macOS може надати їй доступ у розділі «Дозвіл на обхід захисту системи та програм»: видаліть її, якщо не користуєтеся нею."
+msgstr "Установлено ще одну копію Soufflé ({}). macOS може надати їй доступ у розділі «Обхід захисту системи та програм»: видаліть її, якщо не користуєтеся нею."
 
 #: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
@@ -3741,7 +3745,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:19
 msgid "permissions.override.register"
-msgstr "macOS не додала Soufflé до списку. Додайте його тут: Системні параметри > Приватність і безпека > Дозвіл на обхід захисту системи та програм."
+msgstr "macOS не додала Soufflé до списку. Додайте його тут: Системні параметри > Приватність і безпека > Обхід захисту системи та програм."
 
 #: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
@@ -3751,7 +3755,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:23
 msgid "permissions.override.repairHint"
-msgstr "Проблема не зникає? Відновіть запис «Дозвіл на обхід захисту системи та програм»."
+msgstr "Проблема не зникає? Відновіть запис «Обхід захисту системи та програм»."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
@@ -3763,7 +3767,7 @@ msgstr "Проблема не зникає? Відновіть запис «До
 
 #: ui/components/accessibility_text.slint:27
 msgid "permissions.override.repairUnneeded"
-msgstr "Soufflé має доступ у розділі «Дозвіл на обхід захисту системи та програм», відновлювати нічого не треба."
+msgstr "Soufflé має доступ у розділі «Обхід захисту системи та програм», відновлювати нічого не треба."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3798,7 +3802,7 @@ msgstr ""
 
 #: ui/components/accessibility_text.slint:35
 msgid "settings.permissionsDialog.overrideDescription"
-msgstr "Перевірте кожен дозвіл. Відновлення скидає лише запис «Дозвіл на обхід захисту системи та програм», а потім знову запитує доступ."
+msgstr "Перевірте кожен дозвіл. Відновлення скидає лише запис «Обхід захисту системи та програм», а потім знову запитує доступ."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

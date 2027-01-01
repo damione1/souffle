@@ -85,7 +85,7 @@
           "p": "Refuser une permission ne désactive que la fonction concernée. Sans Audio système, une réunion enregistre quand même votre micro et la transcription est marquée <em>Micro seul</em>. Sans Accessibilité, le texte dicté est copié dans le presse-papiers au lieu d'être inséré à votre place et un raccourci à une seule touche ne peut pas installer son tap ; les raccourcis classiques avec modificateur fonctionnent encore."
         },
         {
-          "p": "À partir de macOS 27.3, les Réglages Système appellent la permission Accessibilité d'une app comme Soufflé <strong>Ignorer les protections du système et des apps</strong>. Si macOS signale qu'il bloque le collage, le texte reste aussi dans le presse-papiers et une notification vous dit quel réglage vérifier."
+          "p": "À partir de macOS 27.3, les Réglages Système appellent la permission Accessibilité d'une app comme Soufflé <strong>Ignorer les protections du système et des apps</strong>. Si macOS signale qu'il bloque le collage, le texte reste aussi dans le presse-papiers et une notification vous dit quel réglage vérifier. <a href=\"/fr/docs/macos-permissions/\">Voir la marche à suivre</a>."
         }
       ]
     },
@@ -442,7 +442,7 @@
         {
           "table": [
             [
-              "huggingface.co",
+              "huggingface.co, hf.co",
               "Télécharge le modèle vocal choisi lors de la première utilisation. Aucun audio ni transcription n'est envoyé avec cette requête. Une fois le modèle installé, la transcription fonctionne hors ligne."
             ],
             [
@@ -450,7 +450,7 @@
               "Au lancement, environ une fois par jour, et chaque fois que vous appuyez sur <em>Vérifier les mises à jour</em>, demande s'il existe une version plus récente, et récupère les notes de version pour Nouveautés. N'envoie rien d'autre que la requête : aucun identifiant, aucun compte, aucune donnée d'usage. Les vérifications automatiques se désactivent dans Paramètres → Système → À propos."
             ],
             [
-              "github.com",
+              "github.com, githubusercontent.com",
               "Seulement si vous appuyez sur <em>Télécharger la mise à jour</em> : récupère la mise à jour signée, vérifiée avant que <em>Installer et redémarrer</em> soit proposé."
             ],
             [
@@ -1484,6 +1484,202 @@
         },
         {
           "p": "La transcription se fait sur votre Mac. L'agent reçoit ensuite le texte et peut l'envoyer à son propre fournisseur d'IA."
+        }
+      ]
+    },
+    {
+      "id": "macos-choices",
+      "h": "Vous préférez donner moins d'accès ?",
+      "blocks": [
+        {
+          "p": "Vous pouvez dire non et continuer à dicter. Voici ce qui marche avec chaque choix."
+        },
+        {
+          "table": [
+            [
+              "<strong>Aucun accès</strong>",
+              "La dictée marche. Soufflé copie le texte, et vous le collez avec ⌘V."
+            ],
+            [
+              "<strong>Choisir des apps</strong>",
+              "Soufflé peut écrire dans les apps que vous ajoutez, avec la méthode de collage <strong>Champ ciblé</strong> (Paramètres → Interface → Avancé). Testé dans TextEdit et Notes ; d'autres apps peuvent refuser. La touche seule ne marche pas."
+            ],
+            [
+              "<strong>Ignorer les protections système</strong>",
+              "C'est l'accès complet. Le collage automatique et la dictée avec une touche seule marchent."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Pour changer ou retirer l'accès :</strong> dans le même réglage, sélectionnez Soufflé et cliquez sur <strong>−</strong>. Vous pouvez ensuite l'ajouter de nouveau avec un autre choix."
+        }
+      ]
+    },
+    {
+      "id": "macos-why",
+      "h": "Pourquoi macOS affiche cette alerte",
+      "blocks": [
+        {
+          "p": "macOS vous dit qu'il ne pourra pas protéger vos données contre Soufflé, peut-être en montrant vos propres photos. C'est inquiétant, et c'est voulu. L'écran décrit ce que l'accès permettrait à une app. Il ne dit pas que Soufflé l'a fait."
+        },
+        {
+          "p": "<strong>C'est macOS qui affiche vos photos</strong> sur cet écran. Soufflé ne les a pas ouvertes."
+        },
+        {
+          "p": "Pour écrire dans une autre app, un logiciel doit avoir votre accord. Avant, ce réglage s'appelait <strong>Accessibilité</strong>. Depuis macOS 27.3, ce nom est réservé aux outils d'assistance, et les autres apps, dont Soufflé, ont leur propre réglage."
+        },
+        {
+          "p": "Apple explique vouloir que chacun comprenne ce qu'un accès aussi large rend possible. Si vous aviez autorisé Soufflé avant la mise à jour, votre accord reste valable. <a href=\"https://support.apple.com/149699\">Lire la page d'Apple</a>"
+        }
+      ]
+    },
+    {
+      "id": "macos-claims",
+      "h": "Ce que dit macOS, et ce que fait Soufflé",
+      "blocks": [
+        {
+          "p": "Chaque ligne donne d'abord ce que macOS dit qu'une app pourrait faire, puis à quoi l'accès sert dans Soufflé."
+        },
+        {
+          "table": [
+            [
+              "Lire, modifier, supprimer et exporter toutes vos données",
+              "À écrire votre dictée là où se trouve votre curseur. Aucune fonction de Soufflé ne parcourt vos messages ou vos e-mails."
+            ],
+            [
+              "Voir les photos masquées et supprimées récemment",
+              "À rien. Aucune fonction de Soufflé n'utilise vos photos."
+            ],
+            [
+              "Consulter l’historique et naviguer sous votre identité sur les sites web",
+              "À rien. Aucune fonction de Soufflé n'utilise votre historique."
+            ],
+            [
+              "Contrôler votre Mac, vos apps et vos réglages",
+              "À envoyer ⌘V, à taper le texte ou à l'écrire dans le champ actif."
+            ],
+            [
+              "Tout lire et surveiller",
+              "À relire vos corrections et à repérer votre touche de dictée. Le détail est juste en dessous."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-reads",
+      "h": "Ce que Soufflé lit",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Le champ où il vient de coller",
+              "Pendant environ une minute, Soufflé relit tout ce champ, y compris le texte déjà présent, pour apprendre vos corrections. Dans un traitement de texte, cela peut être tout le document. Seuls le mot et sa correction sont gardés. Ils apparaissent dans votre dictionnaire quand vous faites la même correction dans une deuxième dictée. <strong>Cette fonction est active au départ.</strong> Pour la couper : Paramètres → Transcription → Apprentissage depuis les corrections."
+            ],
+            [
+              "Les mots de passe",
+              "Soufflé ignore les champs que l'app signale comme mots de passe. Si une app ne le signale pas, Soufflé ne peut pas le savoir."
+            ],
+            [
+              "Votre presse-papiers",
+              "Pour coller avec ⌘V, Soufflé le met de côté, puis le remet en place. Si le collage n'est pas autorisé, votre dictée y reste pour que vous la colliez. Un extrait vocal peut aussi insérer le contenu du presse-papiers dans votre texte, si vous l'avez réglé ainsi."
+            ],
+            [
+              "Les touches",
+              "Seulement si l'un de vos raccourcis est une touche seule. Chaque frappe passe alors par Soufflé. Il compare la touche à celle que vous avez choisie et laisse passer les autres, sans les garder."
+            ],
+            [
+              "Le nom de l'app au premier plan",
+              "Pour savoir où écrire."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-risk",
+      "h": "Le risque qui reste",
+      "blocks": [
+        {
+          "p": "Aucune app ayant un accès complet n'est sans risque, et Soufflé non plus : une erreur dans l'app pourrait avoir de graves conséquences. C'est pour cela que le code est public, et que vous pouvez donner moins d'accès, ou aucun."
+        }
+      ]
+    },
+    {
+      "id": "macos-checks",
+      "h": "Vérifiez par vous-même",
+      "blocks": [
+        {
+          "p": "<strong>1. Sans Internet (2 minutes)</strong><br>Une fois votre modèle téléchargé, coupez le Wi-Fi et dictez une phrase. Elle est transcrite : la reconnaissance se fait sur votre Mac."
+        },
+        {
+          "p": "<strong>2. Sans accès (2 minutes)</strong><br>Refusez l'accès et dictez dans TextEdit. Collez avec ⌘V. Ajoutez ensuite TextEdit seul, choisissez <strong>Champ ciblé</strong> et recommencez : Soufflé écrit dans TextEdit, pas dans les apps que vous n'avez pas ajoutées."
+        },
+        {
+          "p": "<strong>3. Voir où Soufflé se connecte</strong><br>Un pare-feu comme LuLu (gratuit) ou Little Snitch montre chaque connexion. Voici celles que Soufflé est prévu pour faire :"
+        },
+        {
+          "table": [
+            [
+              "GitHub",
+              "Pour les mises à jour : <code>github.com</code>, <code>api.github.com</code>, <code>githubusercontent.com</code>."
+            ],
+            [
+              "Hugging Face",
+              "Pour télécharger un modèle : <code>huggingface.co</code>, <code>hf.co</code>."
+            ],
+            [
+              "Votre serveur Ollama",
+              "Un outil d'IA facultatif, si vous en utilisez un. S'il est sur une autre machine, il reçoit le texte à traiter."
+            ]
+          ]
+        },
+        {
+          "p": "Le pare-feu montre où l'app se connecte, pas ce qu'elle envoie. <a href=\"/fr/docs/privacy-and-data/#privacy\">Voir le détail des connexions</a>"
+        },
+        {
+          "p": "<strong>4. Vérifier votre copie (Terminal)</strong>"
+        },
+        {
+          "code": "codesign --verify --deep --strict /Applications/Soufflé.app\ncodesign -dv --verbose=2 /Applications/Soufflé.app"
+        },
+        {
+          "p": "La première commande ne doit rien afficher : l'app n'a pas été modifiée depuis sa signature. La seconde doit montrer <code>TeamIdentifier=X6H966RSDB</code>, notre identifiant chez Apple. Cela ne prouve pas que l'app vient exactement du code public. Pour en être sûr, <a href=\"/fr/docs/contributing/\">construisez-la vous-même</a>."
+        },
+        {
+          "p": "<strong>5. Lire le code, ou le faire lire</strong><br>Le code est public, sous licence GPLv3. Pour commencer, dans la version actuelle :"
+        },
+        {
+          "table": [
+            [
+              "L'écriture dans les autres apps",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/clipboard.rs\">clipboard.rs</a>"
+            ],
+            [
+              "La lecture du champ et les mots de passe",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/ax_text.rs\">ax_text.rs</a>"
+            ],
+            [
+              "Le suivi des corrections",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/edit_tracking.rs\">edit_tracking.rs</a>"
+            ],
+            [
+              "La touche seule",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/modifier_shortcut.rs\">modifier_shortcut.rs</a>"
+            ]
+          ]
+        },
+        {
+          "p": "Vous ne lisez pas le code ? Demandez à une personne de confiance. Un assistant IA peut aussi aider, mais sa réponse n'est pas une preuve."
+        }
+      ]
+    },
+    {
+      "id": "macos-question",
+      "h": "Une question ?",
+      "blocks": [
+        {
+          "p": "<a href=\"/fr/contact/\">Écrivez-nous</a>. Si cette page ne correspond pas à ce que vous voyez, dites-le-nous."
         }
       ]
     }

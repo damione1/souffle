@@ -89,6 +89,28 @@
       "Exportiere ein Meeting, wenn du ein einzelnes Transkript brauchst, oder das ganze Archiv. Verbinde einen MCP-Client nur, wenn er auf deine lokalen Transkripte zugreifen soll."
     ]
   },
+  "macos-permissions": {
+    "title": "Soufflé das Einsetzen unter macOS 27.3 erlauben",
+    "description": "So lässt du Soufflé deinen Text unter macOS 27.3 einsetzen, Schritt für Schritt. Dazu: was die Warnung von macOS bedeutet und wie du Soufflé selbst prüfst.",
+    "intro": "Seit macOS 27.3 fragt macOS nach deiner Erlaubnis, bevor Soufflé den Text für dich einsetzen darf. So erteilst du sie in fünf Schritten.",
+    "stepsTitle": "So gehst du vor",
+    "before": "Beunruhigt dich die Warnung? Lies zuerst, <a href=\"#macos-why\">warum macOS sie zeigt</a>, <a href=\"#macos-reads\">was Soufflé liest</a> und <a href=\"#macos-checks\">wie du das prüfst</a>.",
+    "steps": [
+      "Öffne Systemeinstellungen > Datenschutz & Sicherheit > <strong>Umgehen von Schutzfunktionen für System und Apps</strong>.",
+      "Klicke auf <strong>+</strong> und dann auf <strong>Soufflé</strong>. Wird Soufflé nicht vorgeschlagen, klicke auf <strong>App auswählen …</strong> und wähle es im Ordner „Programme“ aus.",
+      "Klicke links auf <strong>Schutzfunktionen des Systems umgehen</strong>. Die blaue Schaltfläche gibt nur eingeschränkten Zugriff.",
+      "macOS zeigt fünf Warnungen. Klicke in jeder Zeile auf <strong>OK</strong> und dann unten auf <strong>Umgehen der Schutzfunktionen für System und Apps erlauben</strong>.",
+      "Beende Soufflé und öffne es wieder. Prüfe unter Einstellungen → Oberfläche, ob <strong>Nach dem Diktat automatisch einsetzen</strong> aktiviert ist. Diktiere einen Satz: Der Text erscheint von selbst in deiner App."
+    ],
+    "shotAlts": [
+      "",
+      "Das Menü der Schaltfläche „+“, mit Soufflé unter den letzten Anfragen.",
+      "Das Fenster von macOS mit drei Schaltflächen: links Schutzfunktionen umgehen, rechts abbrechen und Apps auswählen.",
+      "Die Warnung von macOS mit einer Schaltfläche „OK“ in jeder der fünf Zeilen.",
+      ""
+    ],
+    "after": "Die Bilder stammen von einem Mac auf Englisch und aus einer Testversion, „Soufflé Nightly“. Aus dem letzten Bild wurden die Fotos und die Liste der Apps entfernt."
+  },
   "obsidian": {
     "title": "Meeting-Transkripte in Obsidian",
     "description": "Lege deine Soufflé-Meetings als Obsidian-Notizen ab: Transkript, Zusammenfassung, Entscheidungen und Aufgaben. Was du schreibst, bleibt.",

@@ -657,6 +657,7 @@ export component MainWindow inherits Window {
     callback onboarding-hint-action-requested(PermissionKind);
     callback onboarding-repair-requested();
     callback onboarding-relaunch-requested();
+    callback onboarding-permission-help-requested();
     callback onboarding-device-changed(int);
     callback onboarding-refresh-devices-requested();
     callback onboarding-model-picked(int);
@@ -1329,6 +1330,7 @@ export component MainWindow inherits Window {
         hint-action-requested(kind) => { root.onboarding-hint-action-requested(kind); }
         repair-requested => { root.onboarding-repair-requested(); }
         relaunch-requested => { root.onboarding-relaunch-requested(); }
+        help-requested => { root.onboarding-permission-help-requested(); }
         device-changed(value) => { root.onboarding-device-changed(value); }
         refresh-devices-requested => { root.onboarding-refresh-devices-requested(); }
         model-picked(value) => { root.onboarding-model-picked(value); }
@@ -1399,6 +1401,7 @@ export component MainWindow inherits Window {
         hint-action-requested(kind) => { root.onboarding-hint-action-requested(kind); }
         repair-requested => { root.onboarding-repair-requested(); }
         relaunch-requested => { root.onboarding-relaunch-requested(); }
+        help-requested => { root.onboarding-permission-help-requested(); }
     }
 
     private property <bool> whats-new-visited;

@@ -3542,6 +3542,10 @@ msgstr "Bedienungshilfen"
 msgid "permissions.override.denied"
 msgstr "Zugriff verweigert? Öffne Systemeinstellungen > Datenschutz & Sicherheit > Umgehen von Schutzfunktionen für System und Apps."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Anleitung ansehen"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Kalender"

@@ -90,6 +90,38 @@
     }
   },
   {
+    "slug": "macos-permissions",
+    "sections": [
+      "macos-choices",
+      "macos-why",
+      "macos-claims",
+      "macos-reads",
+      "macos-risk",
+      "macos-checks",
+      "macos-question"
+    ],
+    "icon": "shield",
+    "shots": [
+      null,
+      {
+        "file": "add.png",
+        "width": 144,
+        "height": 117
+      },
+      {
+        "file": "choose.png",
+        "width": 539,
+        "height": 337
+      },
+      {
+        "file": "allow.png",
+        "width": 537,
+        "height": 636
+      },
+      null
+    ]
+  },
+  {
     "slug": "obsidian",
     "group": "integrations",
     "sections": [

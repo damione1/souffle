@@ -157,6 +157,23 @@
     {"text": "Space", "paths": ["copy.mock.shortcutKeys.2"], "reason": "The app shows key names untranslated (souffle-slint/src/shortcut_label.rs)."}
   ],
   "emphasis": [
+    {"text": "+", "paths": ["guides.macos-permissions.steps.1"], "reason": "Button of macOS System Settings."},
+    {"text": "−", "paths": ["docs.sections.52"], "reason": "Button of macOS System Settings."},
+    {"text": "Soufflé", "paths": ["guides.macos-permissions.steps.1"], "reason": "The app's name in the macOS list."},
+    {"text": "Choose App…", "paths": ["guides.macos-permissions.steps.1"], "reason": "macOS menu entry, in Apple's words."},
+    {"text": "Choose Apps", "paths": ["docs.sections.52"], "reason": "macOS button, in Apple's words."},
+    {"text": "Override System Protections", "paths": ["docs.sections.52", "guides.macos-permissions.steps.2"], "reason": "macOS button, in Apple's words."},
+    {"text": "OK", "paths": ["guides.macos-permissions.steps.3"], "reason": "macOS button, in Apple's words."},
+    {"text": "Allow System &amp; App Protection Override", "paths": ["guides.macos-permissions.steps.3"], "reason": "macOS button, in Apple's words."},
+    {"text": "No access", "paths": ["docs.sections.52"], "reason": "Run-in heading of a documentation block."},
+    {"text": "To change or remove the access:", "paths": ["docs.sections.52"], "reason": "Run-in heading of a documentation block."},
+    {"text": "It is macOS that displays your photos", "paths": ["docs.sections.53"], "reason": "Stressed sentence."},
+    {"text": "This feature is on by default.", "paths": ["docs.sections.55"], "reason": "Stressed sentence."},
+    {"text": "1. Without Internet (2 minutes)", "paths": ["docs.sections.57"], "reason": "Run-in heading of a documentation block."},
+    {"text": "2. Without access (2 minutes)", "paths": ["docs.sections.57"], "reason": "Run-in heading of a documentation block."},
+    {"text": "3. See where Soufflé connects", "paths": ["docs.sections.57"], "reason": "Run-in heading of a documentation block."},
+    {"text": "4. Check your copy (Terminal)", "paths": ["docs.sections.57"], "reason": "Run-in heading of a documentation block."},
+    {"text": "5. Read the code, or have it read", "paths": ["docs.sections.57"], "reason": "Run-in heading of a documentation block."},
     {"text": "Claude Code.", "reason": "Run-in heading of a documentation block."},
     {"text": "Claude Desktop.", "reason": "Run-in heading of a documentation block."},
     {"text": "Database.", "reason": "Run-in heading of a documentation block."},
@@ -180,6 +197,14 @@
     {"text": "Soufflé’s MCP server", "reason": "Product name."}
   ],
   "ignored": [
+    {"text": "System", "paths": ["guides.macos-permissions.steps.0"], "reason": "The macOS System Settings app."},
+    {"text": "Settings", "paths": ["guides.macos-permissions.steps.0"], "reason": "The macOS System Settings app."},
+    {"text": "Notes", "paths": ["docs.sections.52.blocks.1.table.1.1"], "reason": "The Notes app of macOS."},
+    {"text": "All", "paths": ["docs.sections.54.blocks.1.table.0.0"], "reason": "A warning of macOS, in Apple's words."},
+    {"text": "Data", "paths": ["docs.sections.54.blocks.1.table.0.0"], "reason": "A warning of macOS, in Apple's words."},
+    {"text": "Export", "paths": ["docs.sections.54.blocks.1.table.0.0"], "reason": "A warning of macOS, in Apple's words."},
+    {"text": "History", "paths": ["docs.sections.54.blocks.1.table.2.0"], "reason": "A warning of macOS, in Apple's words."},
+    {"text": "Settings", "paths": ["docs.sections.54.blocks.1.table.3.0"], "reason": "A warning of macOS, in Apple's words."},
     {"text": "System", "paths": ["copy.requirements.permSub"], "reason": "The macOS System Settings app."},
     {"text": "Audio", "paths": ["docs.sections.1.blocks.0.table.2.1"], "reason": "Apple's Core Audio framework."},
     {"text": "Settings", "paths": ["docs.sections.18.blocks.3.p"], "reason": "The Settings window of Claude Desktop, which the copy quotes in English."}
