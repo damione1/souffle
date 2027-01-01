@@ -85,7 +85,7 @@
           "p": "Als je een toestemming weigert, werkt alleen de functie niet waarvoor die nodig is. Zonder Systeemaudio neemt een vergadering nog steeds je microfoon op en krijgt het transcript het label <em>Alleen microfoon</em>. Zonder Toegankelijkheid wordt de gedicteerde tekst naar het klembord gekopieerd in plaats van ingevoegd, en kan een sneltoets met één toets zijn event tap niet installeren. Gewone sneltoetsen met een speciale toets blijven werken."
         },
         {
-          "p": "Vanaf macOS 27.3 heet de toestemming Toegankelijkheid voor een app als Soufflé in Systeeminstellingen <strong>Opheffing systeem- en appbeveiliging</strong>. Als macOS meldt dat het plakken wordt geblokkeerd, blijft de tekst ook op het klembord staan en vertelt een melding je welke instelling je moet controleren."
+          "p": "Vanaf macOS 27.3 heet de toestemming Toegankelijkheid voor een app als Soufflé in Systeeminstellingen <strong>Opheffing systeem- en appbeveiliging</strong>. Als macOS meldt dat het plakken wordt geblokkeerd, blijft de tekst ook op het klembord staan en vertelt een melding je welke instelling je moet controleren. <a href=\"/nl/docs/macos-permissions/\">Bekijk stap voor stap hoe je dit toestaat</a>."
         }
       ]
     },
@@ -442,7 +442,7 @@
         {
           "table": [
             [
-              "huggingface.co",
+              "huggingface.co, hf.co",
               "Downloadt bij het eerste gebruik het spraakmodel dat je hebt gekozen. Met dat verzoek wordt geen audio of transcript meegestuurd. Zodra het model is geïnstalleerd, werkt transcriptie offline."
             ],
             [
@@ -450,7 +450,7 @@
               "Vraagt bij het openen, ongeveer één keer per dag en telkens als je op <em>Zoek naar updates</em> klikt of er een nieuwere release is, en haalt de release-opmerkingen op voor Wat is er nieuw. De app stuurt alleen het verzoek zelf: geen identificatiecode, geen account, geen gebruiksgegevens. Je schakelt de automatische controles uit in Instellingen → Systeem → Over."
             ],
             [
-              "github.com",
+              "github.com, githubusercontent.com",
               "Alleen als je op <em>Download update</em> klikt: haalt de ondertekende update op, die wordt gecontroleerd voordat <em>Installeer en start opnieuw</em> verschijnt."
             ],
             [
@@ -1484,6 +1484,202 @@
         },
         {
           "p": "De transcriptie gebeurt op je Mac. Daarna krijgt de agent de tekst en kan die naar de eigen AI-aanbieder sturen."
+        }
+      ]
+    },
+    {
+      "id": "macos-choices",
+      "h": "Geef je liever minder toegang?",
+      "blocks": [
+        {
+          "p": "Je kunt nee zeggen en gewoon blijven dicteren. Hieronder zie je per keuze wat werkt."
+        },
+        {
+          "table": [
+            [
+              "<strong>Geen toegang</strong>",
+              "Dicteren werkt. Soufflé kopieert de tekst en jij plakt die met ⌘V."
+            ],
+            [
+              "<strong>Kies apps</strong>",
+              "Soufflé kan schrijven in de apps die je toevoegt, met de plakmethode <strong>Actief veld</strong> (Instellingen → Interface → Geavanceerd). Getest in Teksteditor en Notities. Andere apps kunnen de tekst weigeren. Een sneltoets met één toets werkt niet."
+            ],
+            [
+              "<strong>Opheffing systeembeveiligingen</strong>",
+              "Dit is volledige toegang. Automatisch plakken en dicteren met één toets werken allebei."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>De toegang wijzigen of intrekken:</strong> selecteer Soufflé in dezelfde instelling en klik op <strong>−</strong>. Daarna kun je de app opnieuw toevoegen met een andere keuze."
+        }
+      ]
+    },
+    {
+      "id": "macos-why",
+      "h": "Waarom macOS deze waarschuwing toont",
+      "blocks": [
+        {
+          "p": "macOS zegt dat het je gegevens niet kan beschermen tegen Soufflé, en laat daarbij misschien je eigen foto's zien. Dat is verontrustend, en zo is het ook bedoeld. Het scherm beschrijft wat een app met die toegang zou kunnen doen. Er staat niet dat Soufflé dat heeft gedaan."
+        },
+        {
+          "p": "<strong>Het is macOS dat je foto's toont</strong> op dat scherm. Soufflé heeft ze niet geopend."
+        },
+        {
+          "p": "Om in een andere app te schrijven, heeft een programma je toestemming nodig. Deze instelling heette vroeger <strong>Toegankelijkheid</strong>. Sinds macOS 27.3 is die naam voorbehouden aan hulpmiddelen voor mensen met een beperking. Andere apps, ook Soufflé, hebben een eigen instelling."
+        },
+        {
+          "p": "Apple zegt te willen dat iedereen begrijpt wat zulke ruime toegang mogelijk maakt. Had je Soufflé al vóór de update toestemming gegeven, dan blijft die gelden. <a href=\"https://support.apple.com/149699\">Lees de pagina van Apple</a>"
+        }
+      ]
+    },
+    {
+      "id": "macos-claims",
+      "h": "Wat macOS zegt en wat Soufflé doet",
+      "blocks": [
+        {
+          "p": "Op elke regel staat eerst wat een app volgens macOS zou kunnen doen, en daarna waarvoor Soufflé de toegang gebruikt."
+        },
+        {
+          "table": [
+            [
+              "Lees, wijzig, verwijder en exporteer al je gegevens",
+              "Om je dictaat te schrijven waar je cursor staat. Geen enkele functie van Soufflé doorzoekt je berichten of e-mails."
+            ],
+            [
+              "Verborgen en recent verwijderde foto's bekijken",
+              "Nergens voor. Geen enkele functie van Soufflé gebruikt je foto's."
+            ],
+            [
+              "Geschiedenis bekijken en op websites browsen alsof jij het bent",
+              "Nergens voor. Geen enkele functie van Soufflé gebruikt je browsergeschiedenis."
+            ],
+            [
+              "Je Mac, apps en instellingen bedienen",
+              "Om ⌘V te sturen, de tekst te typen of die in het veld te schrijven waar je cursor staat."
+            ],
+            [
+              "Alles lezen en volgen",
+              "Om je correcties terug te lezen en je dicteertoets te herkennen. De details staan hieronder."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-reads",
+      "h": "Wat Soufflé leest",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Het veld waarin Soufflé net heeft geplakt",
+              "Ongeveer een minuut lang leest Soufflé dat hele veld opnieuw, ook de tekst die er al stond, om van je correcties te leren. In een tekstverwerker kan dat het hele document zijn. Alleen de verbeterde woorden worden bewaard, en je ziet ze in je woordenlijst. <strong>Deze functie staat standaard aan.</strong> Uitzetten doe je via Instellingen → Transcriptie → Leer van correcties."
+            ],
+            [
+              "Wachtwoorden",
+              "Soufflé negeert velden die de app als wachtwoordveld markeert. Doet een app dat niet, dan kan Soufflé het niet weten."
+            ],
+            [
+              "Je klembord",
+              "Om met ⌘V te plakken, zet Soufflé de inhoud van je klembord even opzij en daarna weer terug. Is plakken niet toegestaan, dan blijft je dictaat op het klembord staan, zodat je het zelf kunt plakken. Ook een spraakfragment kan de inhoud van het klembord invoegen, als je het zo hebt ingesteld."
+            ],
+            [
+              "Toetsaanslagen",
+              "Alleen als een van je sneltoetsen uit één toets bestaat. Elke toetsaanslag gaat dan langs Soufflé. De app vergelijkt de toets met de toets die je hebt gekozen en laat de andere door, zonder ze te bewaren."
+            ],
+            [
+              "De naam van de app op de voorgrond",
+              "Om te weten waar de tekst moet komen."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "macos-risk",
+      "h": "Het risico dat blijft",
+      "blocks": [
+        {
+          "p": "Geen enkele app met volledige toegang is zonder risico, en Soufflé ook niet: een fout in de app zou ernstige gevolgen kunnen hebben. Daarom is de code openbaar, en daarom kun je minder toegang geven, of helemaal geen."
+        }
+      ]
+    },
+    {
+      "id": "macos-checks",
+      "h": "Controleer het zelf",
+      "blocks": [
+        {
+          "p": "<strong>1. Zonder internet (2 minuten)</strong><br>Zet wifi uit zodra je model is gedownload en dicteer een zin. Die wordt getranscribeerd: de herkenning gebeurt op je Mac."
+        },
+        {
+          "p": "<strong>2. Zonder toegang (2 minuten)</strong><br>Weiger de toegang en dicteer in Teksteditor. Plak met ⌘V. Voeg daarna alleen Teksteditor toe, kies <strong>Actief veld</strong> en probeer het opnieuw: Soufflé schrijft in Teksteditor, niet in de apps die je niet hebt toegevoegd."
+        },
+        {
+          "p": "<strong>3. Zien waarmee Soufflé verbinding maakt</strong><br>Een firewall zoals LuLu (gratis) of Little Snitch toont elke verbinding. Soufflé is ontworpen om deze verbindingen te maken:"
+        },
+        {
+          "table": [
+            [
+              "GitHub",
+              "Voor updates: <code>github.com</code>, <code>api.github.com</code>, <code>githubusercontent.com</code>."
+            ],
+            [
+              "Hugging Face",
+              "Om een model te downloaden: <code>huggingface.co</code>, <code>hf.co</code>."
+            ],
+            [
+              "Je Ollama-server",
+              "Een optioneel AI-hulpmiddel, als je er een gebruikt. Staat het op een andere computer, dan ontvangt die de tekst die moet worden verwerkt."
+            ]
+          ]
+        },
+        {
+          "p": "De firewall toont waarmee de app verbinding maakt, niet wat de app verstuurt. <a href=\"/nl/docs/privacy-and-data/#privacy\">Bekijk de verbindingen in detail</a>"
+        },
+        {
+          "p": "<strong>4. Je kopie controleren (Terminal)</strong>"
+        },
+        {
+          "code": "codesign --verify --deep --strict /Applications/Soufflé.app\ncodesign -dv --verbose=2 /Applications/Soufflé.app"
+        },
+        {
+          "p": "De eerste opdracht mag niets tonen: de app is niet gewijzigd sinds de ondertekening. De tweede moet <code>TeamIdentifier=X6H966RSDB</code> tonen, onze identificatiecode bij Apple. Dit bewijst niet dat de app precies uit de openbare code komt. Wil je dat zeker weten, <a href=\"/nl/docs/contributing/\">bouw de app dan zelf</a>."
+        },
+        {
+          "p": "<strong>5. De code lezen, of laten lezen</strong><br>De code is openbaar, onder de GPLv3-licentie. Hier kun je beginnen, in de huidige versie:"
+        },
+        {
+          "table": [
+            [
+              "Schrijven in andere apps",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/clipboard.rs\">clipboard.rs</a>"
+            ],
+            [
+              "Het veld lezen, en wachtwoorden",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/ax_text.rs\">ax_text.rs</a>"
+            ],
+            [
+              "Correcties volgen",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/edit_tracking.rs\">edit_tracking.rs</a>"
+            ],
+            [
+              "De losse toets",
+              "<a href=\"https://github.com/damione1/souffle/blob/master/app/src/modifier_shortcut.rs\">modifier_shortcut.rs</a>"
+            ]
+          ]
+        },
+        {
+          "p": "Lees je geen code? Vraag het iemand die je vertrouwt. Een AI-assistent kan ook helpen, maar zijn antwoord is geen bewijs."
+        }
+      ]
+    },
+    {
+      "id": "macos-question",
+      "h": "Heb je een vraag?",
+      "blocks": [
+        {
+          "p": "<a href=\"/nl/contact/\">Schrijf ons</a>. Klopt deze pagina niet met wat je ziet, laat het ons dan weten."
         }
       ]
     }

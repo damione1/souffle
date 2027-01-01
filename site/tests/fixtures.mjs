@@ -22,7 +22,7 @@ function pseudo(value, { code, dir }, key = '') {
     return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, pseudo(item, { code, dir }, name)]));
   }
   if (typeof value !== 'string' || structural.has(key)) return value;
-  const local = value.replaceAll('href="/docs/', `href="/${dir}docs/`);
+  const local = value.replaceAll('href="/', `href="/${dir}`);
   if (!letters[code]) return local;
   return local.split(/(<code>.*?<\/code>|<[^>]*>|&\w+;|Soufflé|Mac\b)/s).map((part, index) => index % 2 ? part
     : part.replace(/[A-Za-z]/g, (letter) => letters[code][latin.indexOf(letter)])).join('');

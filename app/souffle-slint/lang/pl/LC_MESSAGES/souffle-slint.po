@@ -3564,6 +3564,10 @@ msgstr "Dostępność"
 msgid "permissions.override.denied"
 msgstr "Odmówiono dostępu? Otwórz panel Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Zobacz instrukcję"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Kalendarz"

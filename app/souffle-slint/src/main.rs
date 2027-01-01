@@ -3831,6 +3831,15 @@ fn wire_onboarding_callbacks(
         permissions_for_hint.open_settings(settings_ui::permission_kind_from_slint(slint_kind));
     });
 
+    let weak = window.as_weak();
+    window.on_onboarding_permission_help_requested(move || {
+        if let Err(e) = souffle_lib::commands::open_permission_help()
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_onboarding_permissions_error(UserAction::OpenWebPage.failed(e));
+        }
+    });
+
     let permissions_for_repair = permissions.clone();
     window.on_onboarding_repair_requested(move || {
         permissions_for_repair.repair_accessibility();

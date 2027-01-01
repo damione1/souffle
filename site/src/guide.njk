@@ -31,7 +31,7 @@ tags: sitemap
         <div class="docs-menu">
           <nav class="docs-group" aria-label="{{ t.docs.onThisPage }}">
             <span class="docs-group-h t-3xs">{{ t.docs.onThisPage }}</span>
-            <a class="t-2xs" href="#quick-start">{{ t.docs.quickStart }}</a>
+            <a class="t-2xs" href="#quick-start">{{ text.stepsTitle or t.docs.quickStart }}</a>
             {% for section in t.docs.sections | guideSections(guide.sections) %}
             <a class="t-2xs" href="#{{ section.id }}">{{ section.h }}</a>
             {% endfor %}
@@ -53,10 +53,19 @@ tags: sitemap
     </aside>
     <div class="docs-body">
       <section class="docs-section" id="quick-start">
-        <h2 class="t-m">{{ t.docs.quickStart }}</h2>
+        <h2 class="t-m">{{ text.stepsTitle or t.docs.quickStart }}</h2>
+        {%- if text.before %}
+        <p class="docs-p t-xs measure">{{ text.before | safe }}</p>
+        {%- endif %}
         <ol class="guide-steps t-xs measure">
-          {% for step in text.steps %}<li>{{ step }}</li>{% endfor %}
+          {% for step in text.steps %}<li>{{ (step | safe) if guide.shots else step }}
+            {%- set shot = guide.shots[loop.index0] if guide.shots %}
+            {%- if shot %}<img class="guide-shot" src="/images/{{ guide.slug }}/{{ shot.file }}" width="{{ shot.width }}" height="{{ shot.height }}" alt="{{ text.shotAlts[loop.index0] }}" loading="lazy">{% endif -%}
+          </li>{% endfor %}
         </ol>
+        {%- if text.after %}
+        <p class="docs-p t-2xs dim measure">{{ text.after | safe }}</p>
+        {%- endif %}
       </section>
       {% for s in t.docs.sections | guideSections(guide.sections) %}
       <section id="{{ s.id }}" class="docs-section">

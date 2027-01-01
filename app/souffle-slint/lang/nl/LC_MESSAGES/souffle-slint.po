@@ -3542,6 +3542,10 @@ msgstr "Toegankelijkheid"
 msgid "permissions.override.denied"
 msgstr "Toegang geweigerd? Open Systeeminstellingen > Privacy en beveiliging > Opheffing systeem- en appbeveiliging."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Bekijk de stappen"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Agenda"

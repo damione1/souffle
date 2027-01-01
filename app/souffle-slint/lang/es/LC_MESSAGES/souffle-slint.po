@@ -3542,6 +3542,10 @@ msgstr "Accesibilidad"
 msgid "permissions.override.denied"
 msgstr "¿Acceso denegado? Abre Ajustes del Sistema > Privacidad y seguridad > Anulación de las protecciones del sistema y las apps."
 
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Ver los pasos"
+
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Calendario"

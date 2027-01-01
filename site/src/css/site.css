@@ -590,6 +590,7 @@ html { scrollbar-color: var(--ink) var(--paper); }
 .guide-topics li { scroll-margin-top: 24px; }
 .docs-hub p a, .guide-topics a, .docs-p a, .docs-v a { text-decoration: underline; text-underline-offset: 3px; }
 .guide-steps { padding-left: 24px; display: flex; flex-direction: column; gap: 14px; }
+.docs-body .guide-shot { display: block; max-width: 100%; height: auto; margin-top: 12px; border: 1px solid var(--rule); }
 .docs-navigation summary { cursor: pointer; padding: 12px 0; border-block: 1px solid var(--rule); }
 .docs-menu { display: flex; flex-direction: column; gap: 24px; padding-top: 18px; }
 .docs-group a[aria-current="page"] { font-weight: 700; color: var(--ox); }

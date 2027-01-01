@@ -534,7 +534,7 @@ msgstr "A colagem automática precisa da permissão de Acessibilidade, que ainda
 
 #: ui/components/accessibility_text.slint:47
 msgid "home.paste.overrideDenied"
-msgstr "Não foi possível colar: o Soufflé não tem a permissão “Ignorar a Proteção do Sistema e dos Apps”. O texto foi copiado para a área de transferência."
+msgstr "Não foi possível colar: o Soufflé não tem a permissão “Ignorar Proteção do Sistema e dos Apps”. O texto foi copiado para a área de transferência."
 
 #: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
@@ -660,7 +660,7 @@ msgstr "O app ativo não tinha nenhuma janela na tela, e o texto pode não ter c
 
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
-msgstr "O macOS pode ter bloqueado a colagem. O texto foi copiado para a área de transferência: pressione ⌘V se ele não chegou. Depois, verifique o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps."
+msgstr "O macOS pode ter bloqueado a colagem. O texto foi copiado para a área de transferência: pressione ⌘V se ele não chegou. Depois, verifique o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar Proteção do Sistema e dos Apps."
 
 #: ui/components/accessibility_text.slint:48
 msgid "home.paste.permissionDenied"
@@ -1951,7 +1951,7 @@ msgstr "Aguarde o modelo ser liberado da memória."
 
 #: ui/components/accessibility_text.slint:7
 msgid "permissions.override"
-msgstr "Ignorar a Proteção do Sistema e dos Apps"
+msgstr "Ignorar Proteção do Sistema e dos Apps"
 
 #: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
@@ -2128,7 +2128,7 @@ msgstr "Verifique cada permissão. O reparo redefine apenas a entrada de Acessib
 
 #: ui/components/accessibility_text.slint:39
 msgid "settings.interface.shortcutOverride"
-msgstr "Seu atalho de uma só tecla não funcionará até que a permissão “Ignorar a Proteção do Sistema e dos Apps” seja concedida."
+msgstr "Seu atalho de uma só tecla não funcionará até que a permissão “Ignorar Proteção do Sistema e dos Apps” seja concedida."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
@@ -2226,7 +2226,7 @@ msgstr "Seu atalho de uma só tecla não funcionará até que a permissão de Ac
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Sem a permissão “Ignorar a Proteção do Sistema e dos Apps”, o texto irá para o seu histórico em vez de ser colado."
+msgstr "Sem a permissão “Ignorar Proteção do Sistema e dos Apps”, o texto irá para o seu histórico em vez de ser colado."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
@@ -3540,7 +3540,11 @@ msgstr "Acessibilidade"
 
 #: ui/components/accessibility_text.slint:11
 msgid "permissions.override.denied"
-msgstr "Acesso negado? Abra Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps."
+msgstr "Acesso negado? Abra Ajustes do Sistema > Privacidade e Segurança > Ignorar Proteção do Sistema e dos Apps."
+
+#: ui/components/onboarding/permissions_step.slint:72
+msgid "permissions.override.help"
+msgstr "Ver o passo a passo"
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
@@ -3577,7 +3581,7 @@ msgstr "Acessibilidade negada? Abra Ajustes do Sistema > Privacidade e Seguranç
 
 #: ui/components/accessibility_text.slint:15
 msgid "permissions.override.enable"
-msgstr "Permita o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps."
+msgstr "Permita o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar Proteção do Sistema e dos Apps."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
@@ -3593,7 +3597,7 @@ msgstr "A Acessibilidade está funcionando, não há nada a reparar."
 
 #: ui/components/accessibility_text.slint:31
 msgid "permissions.override.duplicateInstall"
-msgstr "Há outra cópia do Soufflé instalada ({}). O macOS pode atribuir a ela a permissão “Ignorar a Proteção do Sistema e dos Apps”: apague-a se você não a usa."
+msgstr "Há outra cópia do Soufflé instalada ({}). O macOS pode atribuir a ela a permissão “Ignorar Proteção do Sistema e dos Apps”: apague-a se você não a usa."
 
 #: ui/components/accessibility_text.slint:16
 msgid "permissions.enableAccessibility"
@@ -3601,7 +3605,7 @@ msgstr "Ative o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Aces
 
 #: ui/components/accessibility_text.slint:19
 msgid "permissions.override.register"
-msgstr "O macOS não incluiu o Soufflé de novo na lista. Adicione-o em Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps."
+msgstr "O macOS não incluiu o Soufflé de novo na lista. Adicione-o em Ajustes do Sistema > Privacidade e Segurança > Ignorar Proteção do Sistema e dos Apps."
 
 #: ui/components/accessibility_text.slint:20
 msgid "permissions.registerAccessibility"
@@ -3609,7 +3613,7 @@ msgstr "O macOS não incluiu o Soufflé de novo na lista. Adicione-o em Ajustes 
 
 #: ui/components/accessibility_text.slint:23
 msgid "permissions.override.repairHint"
-msgstr "O problema continua? Repare a entrada “Ignorar a Proteção do Sistema e dos Apps”."
+msgstr "O problema continua? Repare a entrada “Ignorar Proteção do Sistema e dos Apps”."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
@@ -3621,7 +3625,7 @@ msgstr "O problema continua? Repare a entrada de Acessibilidade."
 
 #: ui/components/accessibility_text.slint:27
 msgid "permissions.override.repairUnneeded"
-msgstr "O Soufflé tem a permissão “Ignorar a Proteção do Sistema e dos Apps”, não há nada a reparar."
+msgstr "O Soufflé tem a permissão “Ignorar Proteção do Sistema e dos Apps”, não há nada a reparar."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
@@ -3654,7 +3658,7 @@ msgstr "Há outra cópia do Soufflé instalada ({}). O macOS pode atribuir a ela
 
 #: ui/components/accessibility_text.slint:35
 msgid "settings.permissionsDialog.overrideDescription"
-msgstr "Verifique cada permissão. O reparo redefine apenas a entrada “Ignorar a Proteção do Sistema e dos Apps” antes de pedir o acesso novamente."
+msgstr "Verifique cada permissão. O reparo redefine apenas a entrada “Ignorar Proteção do Sistema e dos Apps” antes de pedir o acesso novamente."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"

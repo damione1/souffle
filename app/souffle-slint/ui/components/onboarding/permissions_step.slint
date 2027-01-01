@@ -72,6 +72,7 @@ export component PermissionsStep inherits VerticalLayout {
     }
     pure function row-hint-action-label(kind: PermissionKind, state: AccessState) -> string {
         if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("permissions.systemSettings"); }
+        if kind == PermissionKind.accessibility && AccessibilityText.protection-override { return @tr("permissions.override.help"); }
         return "";
     }
 
@@ -88,17 +89,21 @@ export component PermissionsStep inherits VerticalLayout {
     callback hint-action-requested(PermissionKind);
     callback repair-requested();
     callback relaunch-requested();
+    callback help-requested();
 
     private property <length> unit: KitThemeContext.current.spacing.unit;
 
-    spacing: root.compact ? 16px : 18px;
+    // The longer texts of macOS 27.3 leave the wizard less room.
+    private property <bool> dense: !root.compact && AccessibilityText.protection-override;
+
+    spacing: root.compact ? 16px : root.dense ? 14px : 18px;
 
     VerticalLayout {
         for row in root.rows: VerticalLayout {
             KitDivider {}
 
             HorizontalLayout {
-                padding-top: root.unit * (root.compact ? 2.75 : AccessibilityText.protection-override ? 2 : 3); // its name may take two lines
+                padding-top: root.unit * (root.compact ? 2.75 : root.dense ? 1.5 : 3);
                 padding-bottom: self.padding-top;
                 spacing: root.compact ? root.unit * 3 : root.unit * 3.5;
                 cross-axis-alignment: CrossAxisAlignment.center;
@@ -163,7 +168,7 @@ export component PermissionsStep inherits VerticalLayout {
         // list skips the Accessibility one: its row button still opens Settings.
         for row in root.rows: VerticalLayout {
             if row-hint(row.kind, row.state) != "" && !(root.compact && row.kind == PermissionKind.accessibility): VerticalLayout {
-                padding-top: root.unit * 3;
+                padding-top: root.unit * (root.dense ? 2 : 3);
 
                 BannerAlert {
                     message-size: Typography.hint.size;
@@ -172,12 +177,31 @@ export component PermissionsStep inherits VerticalLayout {
                     title: row.kind == PermissionKind.microphone ? row-label(row.kind) : "";
                     message: row-hint(row.kind, row.state);
                     message-ink: Theme.text-primary;
-                    if row-hint-action-label(row.kind, row.state) != "": CompactButton {
+                    if row-hint-action-label(row.kind, row.state) != "": hint-action := CompactButton {
                         modal-layer: root.modal-layer;
                         intent: ButtonIntent.link;
                         text: row-hint-action-label(row.kind, row.state);
-                        activated => { root.hint-action-requested(row.kind); }
+                        activated => {
+                            if row.kind == PermissionKind.accessibility {
+                                root.help-requested();
+                            } else {
+                                root.hint-action-requested(row.kind);
+                            }
+                        }
                     }
+                }
+            }
+            // The compact list has no Accessibility hint to hold this link. It stays
+            // once granted: an access limited to some apps reads as granted too.
+            if root.compact && AccessibilityText.protection-override && row.kind == PermissionKind.accessibility: HorizontalLayout {
+                padding-top: root.unit * 3;
+                alignment: start;
+
+                compact-help := CompactButton {
+                    modal-layer: root.modal-layer;
+                    intent: ButtonIntent.link;
+                    text: @tr("permissions.override.help");
+                    activated => { root.help-requested(); }
                 }
             }
         }
