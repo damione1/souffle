@@ -102,6 +102,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Es posible que no se haya pegado",
             body: "Si el texto no ha llegado, pulsa ⌘V: se ha copiado. Después, revisa Soufflé en Ajustes del Sistema > Privacidad y seguridad > Anulación de las protecciones del sistema y las apps.",
         },
+        paste_no_window: Notice {
+            title: "Es posible que el texto no haya llegado",
+            body: "La app activa no tiene ninguna ventana en pantalla. Haz clic donde va el texto y pulsa ⌘V: se ha copiado.",
+        },
         paste_failed: Notice {
             title: "No se pudo pegar",
             body: "No se pudo pegar automáticamente el último dictado.",

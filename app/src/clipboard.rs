@@ -12,6 +12,7 @@ use objc2_foundation::{NSArray, NSData, NSString};
 use arboard::Clipboard;
 use enigo::{Direction, Enigo, Key, Keyboard, NewConError, Settings};
 
+use crate::frontmost;
 use crate::permissions;
 use crate::settings::PasteMethod;
 
@@ -23,6 +24,10 @@ pub const ACCESSIBILITY_STALE_ERROR: &str = "Accessibility permission missing.";
 /// The keys were sent, but macOS says it blocks them. The text is on the
 /// clipboard.
 pub const PASTE_UNCONFIRMED_ERROR: &str = "macOS may have blocked the paste.";
+
+/// The keys were sent, but the app in front shows no window, so the user was
+/// looking at another one. The text is on the clipboard.
+pub const PASTE_NO_WINDOW_ERROR: &str = "The app in front has no window on screen.";
 
 /// The synthetic ⌘V is asynchronous: the target app reads the pasteboard from
 /// its own run loop, and a busy app, an Electron one, or one that was just
@@ -72,6 +77,8 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
 trait InsertTarget {
     /// Whether macOS says the keys sent below do not arrive.
     fn keys_blocked(&self) -> bool;
+    /// Whether the app in front shows a window.
+    fn has_window(&self) -> bool;
     /// `false` when the app did not take the text.
     fn set_selected_text(&mut self, text: &str) -> bool;
     /// ⌘V, then the previous clipboard comes back.
@@ -87,21 +94,26 @@ fn insert(text: &str, method: PasteMethod, target: &mut impl InsertTarget) -> Re
         return Ok(());
     }
     // The keys are sent anyway: the answer can be out of date.
-    let blocked = target.keys_blocked();
+    let doubt = if target.keys_blocked() {
+        Some(PASTE_UNCONFIRMED_ERROR)
+    } else if !target.has_window() {
+        Some(PASTE_NO_WINDOW_ERROR)
+    } else {
+        None
+    };
     match method {
-        PasteMethod::Ax | PasteMethod::Clipboard if blocked => target.paste_and_keep(text)?,
+        PasteMethod::Ax | PasteMethod::Clipboard if doubt.is_some() => {
+            target.paste_and_keep(text)?
+        }
         PasteMethod::Ax | PasteMethod::Clipboard => target.paste(text)?,
         PasteMethod::Type => {
             target.type_text(text)?;
-            if blocked {
+            if doubt.is_some() {
                 target.copy(text)?;
             }
         }
     }
-    if blocked {
-        return Err(PASTE_UNCONFIRMED_ERROR.to_string());
-    }
-    Ok(())
+    doubt.map_or(Ok(()), |error| Err(error.to_string()))
 }
 
 struct FrontmostTarget {
@@ -119,6 +131,18 @@ impl FrontmostTarget {
 impl InsertTarget for FrontmostTarget {
     fn keys_blocked(&self) -> bool {
         permissions::sent_keys_blocked()
+    }
+
+    fn has_window(&self) -> bool {
+        let (app, process) =
+            crate::main_thread::on_main(|| (frontmost::bundle_id(), frontmost::current().process));
+        let window_on_screen = frontmost::has_window_on_screen(process);
+        tracing::info!(
+            app = app.as_deref().unwrap_or("unknown"),
+            window_on_screen,
+            "App in front for the dictation"
+        );
+        window_on_screen
     }
 
     fn set_selected_text(&mut self, text: &str) -> bool {
@@ -699,6 +723,7 @@ mod tests {
     #[derive(Default)]
     struct FakeTarget {
         keys_blocked: bool,
+        no_window: bool,
         takes_selected_text: bool,
         copy_fails: bool,
         done: Vec<&'static str>,
@@ -707,6 +732,9 @@ mod tests {
     impl InsertTarget for FakeTarget {
         fn keys_blocked(&self) -> bool {
             self.keys_blocked
+        }
+        fn has_window(&self) -> bool {
+            !self.no_window
         }
         fn set_selected_text(&mut self, _text: &str) -> bool {
             self.done.push("set selected text");
@@ -762,6 +790,26 @@ mod tests {
             assert_eq!(
                 insert("hello", method, &mut target),
                 Err(PASTE_UNCONFIRMED_ERROR.to_string()),
+                "{method:?}"
+            );
+            assert_eq!(target.done, done, "{method:?}");
+        }
+    }
+
+    #[test]
+    fn a_text_sent_to_an_app_without_a_window_stays_on_the_clipboard() {
+        for (method, done) in [
+            (PasteMethod::Clipboard, vec!["paste and keep"]),
+            (PasteMethod::Ax, vec!["set selected text", "paste and keep"]),
+            (PasteMethod::Type, vec!["type", "copy"]),
+        ] {
+            let mut target = FakeTarget {
+                no_window: true,
+                ..Default::default()
+            };
+            assert_eq!(
+                insert("hello", method, &mut target),
+                Err(PASTE_NO_WINDOW_ERROR.to_string()),
                 "{method:?}"
             );
             assert_eq!(target.done, done, "{method:?}");

@@ -102,6 +102,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "A colagem pode ter sido bloqueada",
             body: "Se o texto não chegou, pressione ⌘V: ele foi copiado. Depois, verifique o Soufflé em Ajustes do Sistema > Privacidade e Segurança > Ignorar a Proteção do Sistema e dos Apps.",
         },
+        paste_no_window: Notice {
+            title: "O texto pode não ter chegado",
+            body: "O app ativo não tem nenhuma janela na tela. Clique onde o texto deve ficar e pressione ⌘V: ele foi copiado.",
+        },
         paste_failed: Notice {
             title: "Não foi possível colar",
             body: "O último ditado não pôde ser colado automaticamente.",

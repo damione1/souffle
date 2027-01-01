@@ -1507,6 +1507,7 @@ fn an_alert_no_permission_solves_does_not_offer_the_check() {
     slint::select_bundled_translation("fr").expect("bundled translation");
     for code in [
         "PASTE_UNCONFIRMED",
+        "PASTE_NO_WINDOW",
         "PASTE_FAILED_COPIED",
         "PASTE_AND_COPY_FAILED",
         "MODEL_NOT_DOWNLOADED",
@@ -1560,6 +1561,10 @@ fn paste_failure_banners_are_translated() {
         (
             "PASTE_AND_COPY_FAILED",
             "Paste and copy failed. Recover the text below.",
+        ),
+        (
+            "PASTE_NO_WINDOW",
+            "The active app had no window on screen, so the text may not have arrived. It was copied to the clipboard: click where it goes, then press ⌘V.",
         ),
         (
             "PASTE_UNCONFIRMED",

@@ -687,6 +687,10 @@ msgstr "Enregistrer l'alias"
 msgid "dictionary.alias.save"
 msgstr "Enregistrer"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "L'app active n'avait aucune fenêtre à l'écran : le texte n'est peut-être pas arrivé. Il a été copié dans le presse-papiers : cliquez là où il doit aller, puis appuyez sur ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "macOS a peut-être bloqué le collage. Le texte a été copié dans le presse-papiers : appuyez sur ⌘V s'il n'est pas arrivé. Vérifiez ensuite Soufflé dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps."

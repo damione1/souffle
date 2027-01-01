@@ -103,6 +103,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Wklejanie mogło zostać zablokowane",
             body: "Jeśli tekst nie dotarł, naciśnij ⌘V: został skopiowany. Potem sprawdź Soufflé w panelu Ustawienia systemowe > Prywatność i ochrona > Obejście ochrony systemowej i aplikacji.",
         },
+        paste_no_window: Notice {
+            title: "Tekst mógł nie dotrzeć",
+            body: "Aktywna aplikacja nie ma okna na ekranie. Kliknij miejsce, w którym ma być tekst, i naciśnij ⌘V: został skopiowany.",
+        },
         paste_failed: Notice {
             title: "Nie udało się wkleić",
             body: "Nie udało się automatycznie wkleić tekstu ostatniego dyktowania.",

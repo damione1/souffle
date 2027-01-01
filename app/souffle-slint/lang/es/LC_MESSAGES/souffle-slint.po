@@ -654,6 +654,10 @@ msgstr "Guardar el alias"
 msgid "dictionary.alias.save"
 msgstr "Guardar"
 
+#: ui/components/error_labels.slint:13
+msgid "home.paste.noWindow"
+msgstr "La app activa no tenía ninguna ventana en pantalla y es posible que el texto no haya llegado. Se copió en el portapapeles: haz clic donde va y pulsa ⌘V."
+
 #: ui/components/error_labels.slint:10
 msgid "home.paste.unconfirmed"
 msgstr "Es posible que macOS haya bloqueado el pegado. El texto se copió en el portapapeles: pulsa ⌘V si no ha llegado. Después, revisa Soufflé en Ajustes del Sistema > Privacidad y seguridad > Anulación de las protecciones del sistema y las apps."
